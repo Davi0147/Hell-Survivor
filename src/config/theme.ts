@@ -321,6 +321,8 @@ export const CROSSING_THEME = {
   fallTitle: '#ff5a6e',
   option: '#c8c8d8',
   optionSelected: '#ffd166',
+  /** Ícones dos botões recoloridos no verde das letras do título (pedido do dono). */
+  glyph: 0xc8d99c,
 } as const;
 
 /** Clarões dos cortes secos da cinemática de fim do Capítulo 2 (derrota do Azazel). */

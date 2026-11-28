@@ -16,6 +16,29 @@ export interface InputHintOptions {
   /** Espaço entre um ícone e o texto dele (padrão 6) e entre um texto e o próximo ícone (padrão 18). */
   innerGap?: number;
   outerGap?: number;
+  /**
+   * Recolore os ícones dos botões numa cor só (tons de cinza tingidos dessa cor), para combinar
+   * com a arte da tela. Só no WebGL; no modo Canvas os ícones ficam com a cor original.
+   */
+  glyphColor?: number;
+}
+
+/**
+ * Matriz de cor: tons de cinza multiplicados por `color` (preserva o claro/escuro do ícone).
+ * Os ícones são roxos (escuros em cinza), então o cinza é clareado antes de tingir.
+ */
+const GLYPH_LUMA_BOOST = 1.7;
+function monochromeMatrix(color: number): number[] {
+  const r = ((color >> 16) & 0xff) / 255;
+  const g = ((color >> 8) & 0xff) / 255;
+  const b = (color & 0xff) / 255;
+  const lum = [0.3 * GLYPH_LUMA_BOOST, 0.59 * GLYPH_LUMA_BOOST, 0.11 * GLYPH_LUMA_BOOST];
+  return [
+    lum[0] * r, lum[1] * r, lum[2] * r, 0, 0,
+    lum[0] * g, lum[1] * g, lum[2] * g, 0, 0,
+    lum[0] * b, lum[1] * b, lum[2] * b, 0, 0,
+    0, 0, 0, 1, 0,
+  ];
 }
 
 /**
@@ -96,6 +119,7 @@ export class InputHint {
         frames.forEach((frame, k) => {
           if (placed.length > 0) x += prevWasGlyph && k > 0 ? 4 : prevWasGlyph ? innerGap : outerGap;
           const img = this.scene.add.image(0, 0, BUTTON_GLYPH_ATLAS, frame).setScale(scale).setOrigin(0, 0.5);
+          if (this.opts.glyphColor !== undefined) img.preFX?.addColorMatrix().set(monochromeMatrix(this.opts.glyphColor));
           this.container.add(img);
           this.glyphs.push(img);
           placed.push({ obj: img, w: img.displayWidth });

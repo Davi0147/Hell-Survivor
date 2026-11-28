@@ -9,6 +9,7 @@ Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e n
 - **Abertura do minigame:** tela preta com o nome "Nixy em: A Travessia pro Segundo Círculo", que sobe e mostra a descrição e os botões (ícone de toque, teclado ou controle, conforme o aparelho). Aperte para começar.
 - **Agora dá para cair:** errou o pulo e não subiu em 2,5 s, a Nixy despenca no abismo. Tela "A Nixy caiu no abismo..." com Tentar de novo (recomeça da primeira pedra, sem repetir o título) ou Voltar ao menu. Uma barrinha vermelha mostra o tempo que resta.
 - **Pouso com peso:** ao cair numa pedra ela abaixa e sobe um pouquinho.
+- **Ícones dos botões no verde do título** e **fundo balançando devagar** (não fica mais parado).
 - **Pular a cena da Nixy não pula mais o minigame** (vai direto para ele). O minigame não tem botão de pular.
 
 #### Técnico

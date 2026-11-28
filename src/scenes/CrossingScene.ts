@@ -43,6 +43,8 @@ const CAMERA_OFFSET = { x: -0.14, y: 0.12, lerp: 0.07 } as const;
 const BAR = { desktop: { w: 560, h: 26, y: 120 }, touch: { w: 760, h: 40, y: 170 } } as const;
 const BREATH = { scaleY: 0.94, ms: 900 } as const;
 const FADE_MS = 700;
+/** Balanço do fundo: deslocamento (px), giro (graus) e ritmos diferentes por eixo. */
+const BG_SWAY = { breath: 1.03, breathMs: 9000, dx: 18, xMs: 6200, dy: 10, yMs: 4700, angle: 0.6, angleMs: 7900 } as const;
 /** Abertura: o nome aparece no preto, fica um tempo e sobe para dar lugar às instruções. */
 const TITLE_INTRO = { fadeInMs: 1200, holdMs: 1400, riseMs: 900, riseToY: 0.2, riseScale: 0.62 } as const;
 /** Queda: quanto ela despenca (px de tela) e em quanto tempo. */
@@ -175,9 +177,15 @@ export class CrossingScene extends Phaser.Scene {
   private createBackground(): void {
     const { width, height } = this.scale;
     const bg = this.add.image(width / 2, height / 2, BACKGROUND.key).setScrollFactor(0).setDepth(0);
-    bg.setScale(Math.max(width / bg.width, height / bg.height) * 1.08);
+    bg.setScale(Math.max(width / bg.width, height / bg.height) * 1.1);
     this.add.rectangle(width / 2, height / 2, width, height, T.shade, T.shadeAlpha).setScrollFactor(0).setDepth(1);
-    this.tweens.add({ targets: bg, scale: bg.scale * 1.03, duration: 9000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    // Céu vivo (pedido do dono): respira devagar e balança de leve, cada eixo num ritmo, para
+    // não repetir em sincronia. A escala 1.08 cobre as bordas no balanço.
+    const s = BG_SWAY;
+    this.tweens.add({ targets: bg, scale: bg.scale * s.breath, duration: s.breathMs, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: bg, x: width / 2 + s.dx, duration: s.xMs, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: bg, y: height / 2 - s.dy, duration: s.yMs, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: bg, angle: s.angle, duration: s.angleMs, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
   /** Pedras em escada (sempre à direita e mais alta), espelhando algumas para variar. */
@@ -200,8 +208,14 @@ export class CrossingScene extends Phaser.Scene {
     }
   }
 
-  private hintOptions(): { glyphHeight: number; fontSize: number; color: string; align: 'center' } {
-    return { glyphHeight: this.touch ? 48 : 30, fontSize: this.touch ? 26 : 16, color: INPUT_HINT_THEME.prompt, align: 'center' };
+  private hintOptions(): { glyphHeight: number; fontSize: number; color: string; align: 'center'; glyphColor: number } {
+    return {
+      glyphHeight: this.touch ? 48 : 30,
+      fontSize: this.touch ? 26 : 16,
+      color: INPUT_HINT_THEME.prompt,
+      align: 'center',
+      glyphColor: T.glyph,
+    };
   }
 
   private createHud(): void {
