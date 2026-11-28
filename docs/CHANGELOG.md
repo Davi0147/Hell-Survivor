@@ -8,6 +8,7 @@ Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e n
 - **Minigame novo: a travessia das pedras flutuantes.** Depois da cena da Nixy, você ajuda ela a pular de pedra em pedra: um marcador corre numa barra e é preciso apertar com ele dentro da faixa verde. Errou? Ela cai e se segura na beirada, e você aperta rápido para ela subir. São 8 pulos, cada vez mais difíceis (faixa menor, marcador mais rápido). Funciona com toque, teclado (Espaço/Enter/clique) e controle (A). Dá para pular.
 - **Músicas novas:** "The Hollow Horizon" na cena e "The Last Vigil" no minigame (continua na narração).
 - **Imagens da cena na ordem certa:** corpo inteiro → pedras flutuantes → rosto.
+- **Nixy chibi redesenhada pelo dono** (rosto escuro com X e dentes, corpo preto); pulo e "se segurando" refeitos no mesmo estilo.
 
 #### Técnico
 - `CrossingScene` + `systems/crossingLogic.ts` (marcador, faixa, escalada, posição das pedras; testes em `crossingLogic.test.ts`). Números em `CROSSING_BALANCE`, cores em `CROSSING_THEME`.

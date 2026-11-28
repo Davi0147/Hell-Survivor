@@ -2317,4 +2317,6 @@ Gerados em 2026-11-28 pela API do PixelLab. Brutos em `art-source/novos/capitulo
 
 **Pedras** (`/create-image-pixen`, 64x48, side, seeds 4 e 9): `a single floating rock platform for a 2D platformer, side view. Flat walkable top covered in dark green moss, heavy dark slate grey stone body with cracks, the bottom narrows into jagged hanging rocky points with a few small pebbles crumbling off. Dark moody palette: charcoal grey, deep blue-grey, mossy dark green, subtle cold teal rim light on the top edge. Retro pixel art, chunky readable shapes, transparent background`
 
+**Versão 2 (depois da edição do dono):** o dono redesenhou a parada (`art-source/novos/capitulo2-travessia/editados-pelo-dono/nixy-parada.png`). Pulo e pendurada refeitos com `/edit-image-pixen` sobre ela (seeds 5 e 17, mesmas descrições + "Keep her design: black face with white X eye and jagged white grin..."; limite de 500 letras na descrição). A respiração gerada mudou o rosto e não foi usada.
+
 **Fundo:** por enquanto usa a imagem 2 da abertura (`IntroChap2_2.jpg`). Fundo próprio: gerar fora (prompt passado ao dono no chat) e trocar `BACKGROUND.file` em `CrossingScene.ts`.

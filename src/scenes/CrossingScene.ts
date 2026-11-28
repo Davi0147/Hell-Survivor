@@ -21,9 +21,9 @@ const ART_DIR = 'assets/sprites/crossing';
  * que encosta na pedra, para ela pisar ou se pendurar certinho. Trocou a arte? Ajuste aqui.
  */
 const NIXY = {
-  idle: { key: 'crossing-nixy-idle', file: 'nixy-idle.png', anchor: { x: 21, y: 46 } },
-  jump: { key: 'crossing-nixy-jump', file: 'nixy-jump.png', anchor: { x: 24, y: 41 } },
-  hang: { key: 'crossing-nixy-hang', file: 'nixy-hang.png', anchor: { x: 27, y: 3 } },
+  idle: { key: 'crossing-nixy-idle', file: 'nixy-idle.png', anchor: { x: 23, y: 45 } },
+  jump: { key: 'crossing-nixy-jump', file: 'nixy-jump.png', anchor: { x: 24, y: 40 } },
+  hang: { key: 'crossing-nixy-hang', file: 'nixy-hang.png', anchor: { x: 24, y: 3 } },
 } as const;
 const ROCKS = [
   { key: 'crossing-rock-1', file: 'rock-1.png', surfaceY: 6 },
