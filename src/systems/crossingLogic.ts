@@ -49,6 +49,16 @@ export function mashStep(progress: number, presses: number, dtMs: number, rules:
   return Math.min(1, Math.max(0, next));
 }
 
+/** Pendurada há tempo demais sem subir: ela cai. */
+export function hangTimedOut(hangMs: number, grip: number, rules: CrossingRules): boolean {
+  return grip < 1 && hangMs >= rules.hangLimitMs;
+}
+
+/** Fração do tempo pendurada que ainda resta (1 = acabou de se segurar, 0 = cai). */
+export function hangTimeLeft(hangMs: number, rules: CrossingRules): number {
+  return Math.min(1, Math.max(0, 1 - hangMs / rules.hangLimitMs));
+}
+
 /**
  * Onde fica cada pedra em relação à anterior (px de mundo, antes da escala do sprite): sempre
  * à direita e mais alta, com variação fixa para não parecer escada.

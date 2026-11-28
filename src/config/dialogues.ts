@@ -292,6 +292,19 @@ export const CHAPTER_INTROS: Record<number, ChapterIntroScript> = {
   },
 };
 
+/** Textos da travessia das pedras (CrossingScene). */
+export const CROSSING_TEXT = {
+  description: 'Leve a Nixy de pedra em pedra até o Segundo Círculo.',
+  jump: 'SALTAR: aperte com o marcador na faixa verde',
+  climb: 'ERROU? Aperte rápido para subir antes de cair!',
+  start: 'COMEÇAR',
+  jumpHint: 'SALTAR',
+  climbHint: 'APERTE RÁPIDO PARA SUBIR!',
+  fallTitle: 'A NIXY CAIU NO ABISMO...',
+  retry: 'TENTAR DE NOVO',
+  menu: 'VOLTAR AO MENU',
+} as const;
+
 /** O capítulo tem abertura própria (fora o Capítulo 1, que usa a IntroScene + corredor)? */
 export function hasChapterIntro(chapter: number): boolean {
   return chapter > 1 && CHAPTER_INTROS[chapter] !== undefined;

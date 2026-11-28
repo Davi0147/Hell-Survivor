@@ -2,6 +2,19 @@
 
 Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e novas funcionalidades deste projeto são documentadas neste arquivo.
 
+## [Não publicado] — Travessia: arte do dono, abertura com título e queda
+
+#### Resumo para o Jogador
+- **Visual novo da travessia** com a arte do dono: Nixy em 16 px, pedra própria e fundo de céu com a ilha flutuante.
+- **Abertura do minigame:** tela preta com o nome "Nixy em: A Travessia pro Segundo Círculo", que sobe e mostra a descrição e os botões (ícone de toque, teclado ou controle, conforme o aparelho). Aperte para começar.
+- **Agora dá para cair:** errou o pulo e não subiu em 2,5 s, a Nixy despenca no abismo. Tela "A Nixy caiu no abismo..." com Tentar de novo (recomeça da primeira pedra, sem repetir o título) ou Voltar ao menu. Uma barrinha vermelha mostra o tempo que resta.
+- **Pouso com peso:** ao cair numa pedra ela abaixa e sobe um pouquinho.
+- **Pular a cena da Nixy não pula mais o minigame** (vai direto para ele). O minigame não tem botão de pular.
+
+#### Técnico
+- `CrossingScene` reescrita: fases `title/ready/aim/air/hang/climb/fall/over`; textos em `CROSSING_TEXT` (`dialogues.ts`); `hangLimitMs`, `landSquash` e escalada mais leve (0,17 por aperto, 0,25/s) em `CROSSING_BALANCE`; `hangTimedOut`/`hangTimeLeft` testados.
+- Arte em `art-source/novos/capitulo2-travessia/v3-dono/`; título com o fundo roxo recortado (`public/assets/sprites/crossing/title.png`, 96 cores, 92 KB); fundo 1280x714.
+
 ## [Não publicado] — Travessia das pedras e músicas da abertura do Capítulo 2
 
 #### Resumo para o Jogador

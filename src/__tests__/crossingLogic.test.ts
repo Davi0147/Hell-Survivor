@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CROSSING_BALANCE } from '../config/balance';
-import { isInZone, mashStep, meterPeriodMs, meterPosition, meterZone, rockOffset } from '../systems/crossingLogic';
+import { hangTimeLeft, hangTimedOut, isInZone, mashStep, meterPeriodMs, meterPosition, meterZone, rockOffset } from '../systems/crossingLogic';
 
 const R = CROSSING_BALANCE;
 
@@ -42,6 +42,22 @@ describe('travessia das pedras', () => {
     expect(mashStep(0.5, 0, 1000, R)).toBeCloseTo(0.5 - R.mashDecayPerSec);
     expect(mashStep(0.05, 0, 1000, R)).toBe(0);
     expect(mashStep(0.95, 3, 0, R)).toBe(1);
+  });
+
+  it('pendurada: cai depois de 2,5 s se não subir', () => {
+    expect(R.hangLimitMs).toBe(2500);
+    expect(hangTimedOut(2499, 0.9, R)).toBe(false);
+    expect(hangTimedOut(2500, 0.9, R)).toBe(true);
+    expect(hangTimedOut(3000, 1, R)).toBe(false);
+    expect(hangTimeLeft(0, R)).toBe(1);
+    expect(hangTimeLeft(1250, R)).toBeCloseTo(0.5);
+    expect(hangTimeLeft(9999, R)).toBe(0);
+  });
+
+  it('dá para subir a tempo apertando 4 vezes por segundo', () => {
+    let grip = 0;
+    for (let t = 0; t < R.hangLimitMs && grip < 1; t += 250) grip = mashStep(grip, 1, 250, R);
+    expect(grip).toBe(1);
   });
 
   it('cada pedra fica à direita e mais alta que a anterior', () => {

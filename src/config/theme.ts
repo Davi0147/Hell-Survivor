@@ -312,6 +312,15 @@ export const CROSSING_THEME = {
   cursor: 0xffffff,
   gripFill: 0xc77dff,
   missFlash: 0xff3355,
+  /** Tempo pendurada acabando (barrinha fina embaixo da de escalada). */
+  timer: 0xff3355,
+  /** Tela de abertura e de queda (texto direto sobre o preto, sem placa). */
+  black: 0x000000,
+  text: '#e2cfb4',
+  textStroke: '#000000',
+  fallTitle: '#ff5a6e',
+  option: '#c8c8d8',
+  optionSelected: '#ffd166',
 } as const;
 
 /** Clarões dos cortes secos da cinemática de fim do Capítulo 2 (derrota do Azazel). */

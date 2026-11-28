@@ -92,8 +92,8 @@ export const CAMERA_BALANCE = {
 /**
  * Travessia das pedras flutuantes (CrossingScene, abertura do Capítulo 2). Um marcador corre
  * de um lado para o outro numa barra; apertar com ele dentro da faixa = pulo certo. Errou: ela
- * cai na beirada da próxima pedra e o jogador aperta rápido para ela subir. Não tem derrota.
- * A faixa estreita e o marcador acelera da primeira para a última pedra.
+ * se segura na beirada da próxima pedra e o jogador aperta rápido para ela subir; se não subir
+ * a tempo, ela cai (fim de jogo, tenta de novo). A faixa estreita e o marcador acelera.
  */
 export const CROSSING_BALANCE = {
   /** Quantos pulos até o outro lado. */
@@ -103,8 +103,13 @@ export const CROSSING_BALANCE = {
   /** Ida e volta do marcador (ms), da primeira à última pedra. */
   meterPeriodMs: { first: 1700, last: 950 },
   /** Quanto cada aperto enche a barra de escalada, e quanto ela esvazia por segundo. */
-  mashGainPerPress: 0.12,
-  mashDecayPerSec: 0.3,
+  // ~10 apertos em 2,5 s (4 por segundo) bastam para subir
+  mashGainPerPress: 0.17,
+  mashDecayPerSec: 0.25,
+  /** Tempo pendurada antes de cair (pedido do dono: 2,5 s). */
+  hangLimitMs: 2500,
+  /** Pouso: ela abaixa e sobe um pouco (escala vertical no fundo e no pico, e duração). */
+  landSquash: { down: 0.78, up: 1.08, ms: 90 },
   /** Duração do pulo certo, do pulo curto (que acaba pendurada) e da subida. */
   jumpMs: 620,
   shortJumpMs: 520,

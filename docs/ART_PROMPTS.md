@@ -2319,4 +2319,4 @@ Gerados em 2026-11-28 pela API do PixelLab. Brutos em `art-source/novos/capitulo
 
 **Versão 2 (depois da edição do dono):** o dono redesenhou a parada (`art-source/novos/capitulo2-travessia/editados-pelo-dono/nixy-parada.png`). Pulo e pendurada refeitos com `/edit-image-pixen` sobre ela (seeds 5 e 17, mesmas descrições + "Keep her design: black face with white X eye and jagged white grin..."; limite de 500 letras na descrição). A respiração gerada mudou o rosto e não foi usada.
 
-**Fundo:** por enquanto usa a imagem 2 da abertura (`IntroChap2_2.jpg`). Fundo próprio: gerar fora (prompt passado ao dono no chat) e trocar `BACKGROUND.file` em `CrossingScene.ts`.
+**Versão 3 (a do jogo):** o dono desenhou tudo em 16 px (parada, segurando, pulando, pedra), fez o fundo e o título fora. Fontes em `art-source/novos/capitulo2-travessia/v3-dono/`. O título veio sobre roxo (159,0,204): recortado por distância de cor (transparente abaixo de 90, borda suave até 170), cortado no contorno, 1100 px de largura e 96 cores. As versões geradas no PixelLab (brutos/) não são mais usadas.

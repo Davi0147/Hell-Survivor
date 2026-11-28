@@ -368,6 +368,13 @@ export class ChapterIntroScene extends Phaser.Scene {
 
   private skip(): void {
     if (this.phase === 'leaving') return;
+    // Pular a cena não pula a travessia das pedras (pedido do dono): vai direto para ela
+    if (this.script.crossing && !this.narrationOnly) {
+      this.typeTimer?.remove();
+      this.typeTimer = undefined;
+      this.goToCrossing();
+      return;
+    }
     SoundManager.getInstance().playMenuClick();
     this.leave(250);
   }

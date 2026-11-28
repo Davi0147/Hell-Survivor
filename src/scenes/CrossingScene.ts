@@ -1,9 +1,12 @@
 import Phaser from 'phaser';
 import { CROSSING_BALANCE as B } from '../config/balance';
 import { CROSSING_THEME as T, INPUT_HINT_THEME } from '../config/theme';
+import { CROSSING_TEXT as TXT } from '../config/dialogues';
 import { SoundManager } from '../systems/SoundManager';
 import { GamepadManager } from '../systems/GamepadManager';
 import {
+  hangTimeLeft,
+  hangTimedOut,
   isInZone,
   mashStep,
   meterPeriodMs,
@@ -12,66 +15,78 @@ import {
   rockOffset,
   type MeterZone,
 } from '../systems/crossingLogic';
-import { SkipButton, isTouchDevice } from '../ui/SkipButton';
+import { isTouchDevice } from '../ui/SkipButton';
 import { InputHint } from '../ui/InputHint';
 
 const ART_DIR = 'assets/sprites/crossing';
+const PIXEL_FONT = "'Silkscreen', 'Press Start 2P', monospace";
 /**
- * Sprites (arte em art-source/novos/capitulo2-travessia/). `foot`/`hands`: ponto da arte (px)
- * que encosta na pedra, para ela pisar ou se pendurar certinho. Trocou a arte? Ajuste aqui.
+ * Sprites de 16 px desenhados pelo dono (fonte em art-source/novos/capitulo2-travessia/v3-dono/).
+ * `anchor`: ponto da arte (px) que encosta na pedra: os pés, ou as mãos quando pendurada.
  */
+const ART = 16;
 const NIXY = {
-  idle: { key: 'crossing-nixy-idle', file: 'nixy-idle.png', anchor: { x: 23, y: 45 } },
-  jump: { key: 'crossing-nixy-jump', file: 'nixy-jump.png', anchor: { x: 24, y: 40 } },
-  hang: { key: 'crossing-nixy-hang', file: 'nixy-hang.png', anchor: { x: 24, y: 3 } },
+  idle: { key: 'crossing-nixy-idle', file: 'nixy-idle.png', anchor: { x: 9, y: 16 } },
+  jump: { key: 'crossing-nixy-jump', file: 'nixy-jump.png', anchor: { x: 8, y: 16 } },
+  hang: { key: 'crossing-nixy-hang', file: 'nixy-hang.png', anchor: { x: 12, y: 6 } },
 } as const;
-const ROCKS = [
-  { key: 'crossing-rock-1', file: 'rock-1.png', surfaceY: 6 },
-  { key: 'crossing-rock-2', file: 'rock-2.png', surfaceY: 4 },
-] as const;
-const ART_SIZE = 48;
-const ROCK_ART = { w: 64, h: 48, edgeInset: 6 } as const;
-/** Fundo provisório (imagem das pedras da cena) até chegar a arte própria do minigame. */
-const BACKGROUND = { key: 'crossing-bg', file: 'assets/scenes/chapter2/IntroChap2_2.jpg' } as const;
+/** Pedra: topo onde ela pisa (linha da arte) e a primeira coluna da beirada esquerda. */
+const ROCK = { key: 'crossing-rock', file: 'rock.png', surfaceY: 6, leftEdgeX: 1 } as const;
+const BACKGROUND = { key: 'crossing-bg', file: `${ART_DIR}/background.jpg` } as const;
+const TITLE = { key: 'crossing-title', file: `${ART_DIR}/title.png` } as const;
 
-const SCALE = { nixy: 3, rock: 4 } as const;
+const SCALE = { nixy: 8, rock: 12 } as const;
 /** Altura do arco do pulo (px de tela). */
 const ARC = { jump: 130, short: 70 } as const;
 /** Onde a Nixy fica na tela: um pouco à esquerda e abaixo do meio, para ver a próxima pedra. */
 const CAMERA_OFFSET = { x: -0.14, y: 0.12, lerp: 0.07 } as const;
 const BAR = { desktop: { w: 560, h: 26, y: 120 }, touch: { w: 760, h: 40, y: 170 } } as const;
-const BREATH = { scaleY: 0.965, ms: 900 } as const;
+const BREATH = { scaleY: 0.94, ms: 900 } as const;
 const FADE_MS = 700;
+/** Abertura: o nome aparece no preto, fica um tempo e sobe para dar lugar às instruções. */
+const TITLE_INTRO = { fadeInMs: 1200, holdMs: 1400, riseMs: 900, riseToY: 0.2, riseScale: 0.62 } as const;
+/** Queda: quanto ela despenca (px de tela) e em quanto tempo. */
+const FALL = { drop: 760, ms: 1000, spin: 220 } as const;
 
-type Phase = 'intro' | 'aim' | 'air' | 'hang' | 'climb' | 'done';
+type Phase = 'title' | 'ready' | 'aim' | 'air' | 'hang' | 'climb' | 'fall' | 'over' | 'done';
 type NixyPose = keyof typeof NIXY;
 
 export interface CrossingData {
   chapter: number;
+  /** Tentando de novo depois de cair: sem a abertura com o nome do minigame. */
+  retry?: boolean;
 }
 
 /**
  * Travessia das pedras flutuantes (entre a cena de abertura e a narração do Capítulo 2).
- * Apertar com o marcador dentro da faixa = pulo certo para a próxima pedra. Errou: ela cai na
- * beirada e o jogador aperta rápido para subir. Sem derrota. Toque, teclado e controle.
+ * Abre com o nome do minigame e as instruções. Apertar com o marcador dentro da faixa = pulo
+ * certo. Errou: ela se segura na beirada e o jogador tem 2,5 s apertando rápido para subir;
+ * senão ela cai e é fim de jogo (tentar de novo ou menu). Toque, teclado e controle.
  */
 export class CrossingScene extends Phaser.Scene {
   private chapter = 2;
-  private phase: Phase = 'intro';
+  private retry = false;
+  private phase: Phase = 'title';
   private jumpIndex = 0;
-  private rocks: { x: number; y: number; sprite: Phaser.GameObjects.Image }[] = [];
+  private rocks: { x: number; y: number }[] = [];
   private nixy!: Phaser.GameObjects.Image;
   private breath?: Phaser.Tweens.Tween;
   private bar!: { w: number; h: number; y: number };
+  private touch = false;
   private hud!: Phaser.GameObjects.Container;
   private barGfx!: Phaser.GameObjects.Graphics;
   private cursor!: Phaser.GameObjects.Rectangle;
   private jumpHint!: InputHint;
   private climbHint!: InputHint;
-  private skipButton!: SkipButton;
+  private blackout!: Phaser.GameObjects.Rectangle;
+  private title?: Phaser.GameObjects.Image;
+  private instructions?: Phaser.GameObjects.Container;
+  private options: Phaser.GameObjects.Text[] = [];
+  private selected = 0;
   private zone: MeterZone = { from: 0, to: 0 };
   private meterStart = 0;
   private grip = 0;
+  private hangMs = 0;
   private pendingPresses = 0;
 
   constructor() {
@@ -80,32 +95,41 @@ export class CrossingScene extends Phaser.Scene {
 
   init(data: CrossingData): void {
     this.chapter = data?.chapter ?? 2;
-    this.phase = 'intro';
+    this.retry = Boolean(data?.retry);
+    this.phase = 'title';
     this.jumpIndex = 0;
     this.rocks = [];
     this.breath = undefined;
+    this.title = undefined;
+    this.instructions = undefined;
+    this.options = [];
+    this.selected = 0;
     this.grip = 0;
+    this.hangMs = 0;
     this.pendingPresses = 0;
   }
 
   preload(): void {
-    for (const a of [...Object.values(NIXY), ...ROCKS]) {
+    for (const a of [...Object.values(NIXY), ROCK]) {
       if (!this.textures.exists(a.key)) this.load.image(a.key, `${ART_DIR}/${a.file}`);
     }
-    if (!this.textures.exists(BACKGROUND.key)) this.load.image(BACKGROUND.key, BACKGROUND.file);
+    for (const a of [BACKGROUND, TITLE]) {
+      if (!this.textures.exists(a.key)) this.load.image(a.key, a.file);
+    }
   }
 
   create(): void {
     const { width, height } = this.scale;
-    const touch = isTouchDevice(this);
-    this.bar = touch ? BAR.touch : BAR.desktop;
+    this.touch = isTouchDevice(this);
+    this.bar = this.touch ? BAR.touch : BAR.desktop;
     SoundManager.getInstance().setScene(this);
     SoundManager.getInstance().playChapter2CrossingMusic();
 
     this.createBackground();
     this.createRocks();
-    this.nixy = this.add.image(this.rocks[0].x, this.rocks[0].y, NIXY.idle.key).setScale(SCALE.nixy).setDepth(20);
+    this.nixy = this.add.image(this.rocks[0].x, this.rocks[0].y, NIXY.idle.key).setDepth(20);
     this.setPose('idle');
+    this.startBreath();
 
     const cam = this.cameras.main;
     cam.setRoundPixels(true);
@@ -113,29 +137,36 @@ export class CrossingScene extends Phaser.Scene {
     cam.setFollowOffset(CAMERA_OFFSET.x * width, CAMERA_OFFSET.y * height);
     cam.centerOn(this.nixy.x - CAMERA_OFFSET.x * width, this.nixy.y - CAMERA_OFFSET.y * height);
 
-    this.createHud(touch);
-    this.skipButton = new SkipButton(this, 'PULAR', () => this.finish(250), 200);
+    this.createHud();
+    // Tela preta por cima de tudo (abertura, queda); some quando o jogo começa
+    this.blackout = this.add.rectangle(width / 2, height / 2, width, height, T.black, 1).setScrollFactor(0).setDepth(150);
     this.setupInput();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
 
-    cam.fadeIn(FADE_MS, 0, 0, 0);
-    this.time.delayedCall(FADE_MS, () => this.startAim());
+    if (this.retry) this.beginPlay();
+    else this.playTitleIntro();
   }
 
   update(time: number, delta: number): void {
     if (this.phase === 'done') return;
     const nav = GamepadManager.getInstance().getMenuNavigation(this);
+    if (this.phase === 'over') {
+      if (nav.up || nav.down) this.moveSelection(nav.up ? -1 : 1);
+      else if (nav.confirm) this.chooseOption();
+      return;
+    }
     if (nav.confirm) this.press();
-    else if (nav.cancel) this.finish(250);
 
     if (this.phase === 'aim') {
       const pos = meterPosition(time - this.meterStart, meterPeriodMs(B, this.jumpIndex));
       this.cursor.setX(-this.bar.w / 2 + pos * this.bar.w);
     } else if (this.phase === 'hang') {
+      this.hangMs += delta;
       this.grip = mashStep(this.grip, this.pendingPresses, delta, B);
       this.pendingPresses = 0;
       this.drawGrip();
       if (this.grip >= 1) this.climb();
+      else if (hangTimedOut(this.hangMs, this.grip, B)) this.fall();
     }
   }
 
@@ -146,11 +177,10 @@ export class CrossingScene extends Phaser.Scene {
     const bg = this.add.image(width / 2, height / 2, BACKGROUND.key).setScrollFactor(0).setDepth(0);
     bg.setScale(Math.max(width / bg.width, height / bg.height) * 1.08);
     this.add.rectangle(width / 2, height / 2, width, height, T.shade, T.shadeAlpha).setScrollFactor(0).setDepth(1);
-    // Respiração lenta do fundo, como nas cenas
     this.tweens.add({ targets: bg, scale: bg.scale * 1.03, duration: 9000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
-  /** Pedras em escada (sempre à direita e mais alta), alternando as duas artes. */
+  /** Pedras em escada (sempre à direita e mais alta), espelhando algumas para variar. */
   private createRocks(): void {
     let x = 0;
     let y = 0;
@@ -160,31 +190,28 @@ export class CrossingScene extends Phaser.Scene {
         x += o.dx;
         y += o.dy;
       }
-      const art = ROCKS[i % ROCKS.length];
-      const sprite = this.add
-        .image(x, y, art.key)
-        .setOrigin(0.5, art.surfaceY / ROCK_ART.h)
+      this.add
+        .image(x, y, ROCK.key)
+        .setOrigin(0.5, ROCK.surfaceY / ART)
         .setScale(SCALE.rock)
-        .setFlipX(i % 4 >= 2)
+        .setFlipX(i % 2 === 1)
         .setDepth(10);
-      this.rocks.push({ x, y, sprite });
+      this.rocks.push({ x, y });
     }
   }
 
-  private createHud(touch: boolean): void {
+  private hintOptions(): { glyphHeight: number; fontSize: number; color: string; align: 'center' } {
+    return { glyphHeight: this.touch ? 48 : 30, fontSize: this.touch ? 26 : 16, color: INPUT_HINT_THEME.prompt, align: 'center' };
+  }
+
+  private createHud(): void {
     const { width, height } = this.scale;
     this.hud = this.add.container(width / 2, height - this.bar.y).setScrollFactor(0).setDepth(100);
     this.barGfx = this.add.graphics();
-    this.cursor = this.add.rectangle(0, 0, touch ? 10 : 7, this.bar.h + 18, T.cursor, 1);
-    const hintOpts = {
-      glyphHeight: touch ? 48 : 30,
-      fontSize: touch ? 26 : 16,
-      color: INPUT_HINT_THEME.prompt,
-      align: 'center' as const,
-    };
-    const hintY = this.bar.h / 2 + (touch ? 44 : 30);
-    this.jumpHint = new InputHint(this, 0, hintY, ['advance', { text: 'SALTAR' }], hintOpts);
-    this.climbHint = new InputHint(this, 0, hintY, ['advance', { text: 'APERTE RÁPIDO PARA SUBIR!' }], hintOpts);
+    this.cursor = this.add.rectangle(0, 0, this.touch ? 10 : 7, this.bar.h + 18, T.cursor, 1);
+    const hintY = this.bar.h / 2 + (this.touch ? 58 : 40);
+    this.jumpHint = new InputHint(this, 0, hintY, ['advance', { text: TXT.jumpHint }], this.hintOptions());
+    this.climbHint = new InputHint(this, 0, hintY, ['advance', { text: TXT.climbHint }], this.hintOptions());
     this.tweens.add({ targets: this.climbHint.container, scale: 1.08, duration: 160, yoyo: true, repeat: -1 });
     this.hud.add([this.barGfx, this.cursor, this.jumpHint.container, this.climbHint.container]);
     this.hud.setVisible(false);
@@ -192,20 +219,91 @@ export class CrossingScene extends Phaser.Scene {
 
   private setupInput(): void {
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.skipButton.containsPointer(pointer)) return;
+      if (this.phase === 'over') {
+        const hit = this.options.findIndex((o) => o.getBounds().contains(pointer.x, pointer.y));
+        if (hit >= 0) {
+          this.selected = hit;
+          this.chooseOption();
+        }
+        return;
+      }
       this.press();
     });
-    const kb = this.input.keyboard;
-    if (!kb) return;
-    const K = Phaser.Input.Keyboard.KeyCodes;
-    for (const code of [K.SPACE, K.ENTER, K.E, K.W, K.UP]) kb.addKey(code).on('down', () => this.press());
-    kb.addKey(K.ESC).on('down', () => this.finish(250));
+    this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
+      if (this.phase === 'over') {
+        if (['ArrowUp', 'KeyW'].includes(event.code)) this.moveSelection(-1);
+        else if (['ArrowDown', 'KeyS'].includes(event.code)) this.moveSelection(1);
+        else if (['Space', 'Enter', 'KeyE'].includes(event.code)) this.chooseOption();
+        return;
+      }
+      if (['Space', 'Enter', 'KeyE', 'KeyW', 'ArrowUp'].includes(event.code) && !event.repeat) this.press();
+    });
+  }
+
+  // --- Abertura: nome do minigame e instruções ------------------------------------------------
+
+  private playTitleIntro(): void {
+    const { width, height } = this.scale;
+    const fit = Math.min((width * 0.72) / 1100, (height * 0.6) / 536);
+    this.title = this.add.image(width / 2, height / 2, TITLE.key).setScrollFactor(0).setDepth(160).setAlpha(0).setScale(fit * 0.92);
+    this.tweens.add({ targets: this.title, alpha: 1, scale: fit, duration: TITLE_INTRO.fadeInMs, ease: 'Sine.easeOut' });
+    this.time.delayedCall(TITLE_INTRO.fadeInMs + TITLE_INTRO.holdMs, () => {
+      this.tweens.add({
+        targets: this.title,
+        y: height * TITLE_INTRO.riseToY,
+        scale: fit * TITLE_INTRO.riseScale,
+        duration: TITLE_INTRO.riseMs,
+        ease: 'Cubic.easeInOut',
+        onComplete: () => this.showInstructions(),
+      });
+    });
+  }
+
+  /** Descrição e botões (com o ícone do aparelho em uso), direto sobre o preto. */
+  private showInstructions(): void {
+    const { width, height } = this.scale;
+    const c = this.add.container(0, 0).setScrollFactor(0).setDepth(160).setAlpha(0);
+    const desc = this.add.text(width / 2, height * 0.44, TXT.description, {
+      fontFamily: PIXEL_FONT,
+      fontSize: this.touch ? '28px' : '20px',
+      color: T.text,
+      stroke: T.textStroke,
+      strokeThickness: 3,
+      align: 'center',
+      wordWrap: { width: width - 120, useAdvancedWrap: true },
+    }).setOrigin(0.5);
+    const gap = this.touch ? 0.1 : 0.08;
+    const jump = new InputHint(this, width / 2, height * (0.44 + gap * 1.3), ['advance', { text: TXT.jump }], this.hintOptions());
+    const climb = new InputHint(this, width / 2, height * (0.44 + gap * 2.3), ['advance', { text: TXT.climb }], this.hintOptions());
+    const start = new InputHint(this, width / 2, height * 0.84, ['advance', { text: TXT.start }], {
+      ...this.hintOptions(),
+      fontSize: this.touch ? 34 : 22,
+      glyphHeight: this.touch ? 56 : 36,
+    });
+    this.tweens.add({ targets: start.container, alpha: 0.35, duration: 550, yoyo: true, repeat: -1 });
+    c.add([desc, jump.container, climb.container, start.container]);
+    this.instructions = c;
+    this.tweens.add({ targets: c, alpha: 1, duration: 450, onComplete: () => { this.phase = 'ready'; } });
+  }
+
+  /** Some o título, clareia a cena e libera o primeiro pulo. */
+  private beginPlay(): void {
+    this.phase = 'title';
+    const fadeOut = [this.title, this.instructions].filter((o): o is NonNullable<typeof o> => o !== undefined);
+    if (fadeOut.length > 0) this.tweens.add({ targets: fadeOut, alpha: 0, duration: 400 });
+    this.tweens.add({
+      targets: this.blackout,
+      alpha: 0,
+      delay: fadeOut.length > 0 ? 250 : 0,
+      duration: FADE_MS,
+      onComplete: () => this.startAim(),
+    });
   }
 
   // --- Pulo -----------------------------------------------------------------------------------
 
   private startAim(): void {
-    if (this.phase === 'done') return;
+    if (this.phase === 'done' || this.phase === 'over' || this.phase === 'fall') return;
     this.phase = 'aim';
     this.zone = meterZone(B, this.jumpIndex);
     this.meterStart = this.time.now;
@@ -217,8 +315,12 @@ export class CrossingScene extends Phaser.Scene {
   }
 
   private press(): void {
-    if (this.phase === 'aim') this.jump();
-    else if (this.phase === 'hang') {
+    if (this.phase === 'ready') {
+      SoundManager.getInstance().playMenuClick();
+      this.beginPlay();
+    } else if (this.phase === 'aim') {
+      this.jump();
+    } else if (this.phase === 'hang') {
       this.pendingPresses++;
       SoundManager.getInstance().playMenuHover();
       // Um puxãozinho a cada aperto
@@ -242,8 +344,8 @@ export class CrossingScene extends Phaser.Scene {
       return;
     }
     // Pulo curto: as mãos alcançam só a beirada da pedra
-    const half = (ROCK_ART.w / 2 - ROCK_ART.edgeInset) * SCALE.rock;
-    this.arcTo(target.x - half, target.y + 2 * SCALE.rock, ARC.short, B.shortJumpMs, () => this.hangOn(), 'hang');
+    const edgeX = target.x + (ROCK.leftEdgeX + 1 - ART / 2) * SCALE.rock;
+    this.arcTo(edgeX, target.y, ARC.short, B.shortJumpMs, () => this.hangOn(), 'hang');
   }
 
   /** Arco de (x atual) até (x, y). `poseAtEnd`: troca de pose um pouco antes de chegar. */
@@ -268,10 +370,24 @@ export class CrossingScene extends Phaser.Scene {
     });
   }
 
+  /** Pousou: abaixa com o impacto, sobe um pouquinho e volta a respirar (pedido do dono). */
   private land(): void {
     this.jumpIndex++;
     this.setPose('idle');
     SoundManager.getInstance().playGemCollect();
+    const s = SCALE.nixy;
+    const q = B.landSquash;
+    this.tweens.chain({
+      targets: this.nixy,
+      tweens: [
+        { scaleY: s * q.down, scaleX: s * (2 - q.down) * 0.92, duration: q.ms, ease: 'Quad.easeOut' },
+        { scaleY: s * q.up, scaleX: s * 0.96, duration: q.ms, ease: 'Quad.easeOut' },
+        { scaleY: s, scaleX: s, duration: q.ms, ease: 'Quad.easeIn' },
+      ],
+      onComplete: () => {
+        if (this.nixy.texture.key === NIXY.idle.key) this.startBreath();
+      },
+    });
     if (this.jumpIndex >= B.jumps) {
       this.arrive();
       return;
@@ -280,7 +396,7 @@ export class CrossingScene extends Phaser.Scene {
     this.time.delayedCall(B.landPauseMs, () => this.startAim());
   }
 
-  // --- Pendurada ------------------------------------------------------------------------------
+  // --- Pendurada e queda ----------------------------------------------------------------------
 
   private hangOn(): void {
     this.phase = 'hang';
@@ -288,6 +404,7 @@ export class CrossingScene extends Phaser.Scene {
     SoundManager.getInstance().playPlayerHurt();
     this.cameras.main.shake(160, 0.006);
     this.grip = 0;
+    this.hangMs = 0;
     this.pendingPresses = 0;
     this.cursor.setVisible(false);
     this.jumpHint.container.setVisible(false);
@@ -304,28 +421,94 @@ export class CrossingScene extends Phaser.Scene {
     this.arcTo(target.x, target.y, ARC.short, B.climbMs, () => this.land());
   }
 
+  /** Não subiu a tempo: solta a pedra e despenca no abismo. */
+  private fall(): void {
+    this.phase = 'fall';
+    this.hud.setVisible(false);
+    this.setPose('jump');
+    this.cameras.main.stopFollow();
+    SoundManager.getInstance().playPlayerHurt();
+    this.tweens.add({
+      targets: this.nixy,
+      y: this.nixy.y + FALL.drop,
+      angle: FALL.spin,
+      alpha: 0,
+      duration: FALL.ms,
+      ease: 'Quad.easeIn',
+      onComplete: () => this.showGameOver(),
+    });
+  }
+
+  private showGameOver(): void {
+    const { width, height } = this.scale;
+    SoundManager.getInstance().playGameOver();
+    this.tweens.add({ targets: this.blackout, alpha: 0.82, duration: 500 });
+    const title = this.add.text(width / 2, height * 0.36, TXT.fallTitle, {
+      fontFamily: PIXEL_FONT,
+      fontSize: this.touch ? '44px' : '32px',
+      fontStyle: 'bold',
+      color: T.fallTitle,
+      stroke: T.textStroke,
+      strokeThickness: 6,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(170).setAlpha(0);
+    this.tweens.add({ targets: title, alpha: 1, duration: 500 });
+    this.options = [TXT.retry, TXT.menu].map((label, i) =>
+      this.add.text(width / 2, height * (0.54 + i * (this.touch ? 0.14 : 0.1)), label, {
+        fontFamily: PIXEL_FONT,
+        fontSize: this.touch ? '34px' : '22px',
+        color: T.option,
+        stroke: T.textStroke,
+        strokeThickness: 4,
+      }).setOrigin(0.5).setScrollFactor(0).setDepth(170).setPadding(24, 12, 24, 12),
+    );
+    this.selected = 0;
+    this.renderOptions();
+    this.time.delayedCall(400, () => { this.phase = 'over'; });
+  }
+
+  private moveSelection(step: number): void {
+    this.selected = (this.selected + step + this.options.length) % this.options.length;
+    SoundManager.getInstance().playMenuHover();
+    this.renderOptions();
+  }
+
+  private renderOptions(): void {
+    const labels = [TXT.retry, TXT.menu];
+    this.options.forEach((o, i) => {
+      const on = i === this.selected;
+      o.setText(on ? `▸ ${labels[i]} ◂` : labels[i]).setColor(on ? T.optionSelected : T.option);
+    });
+  }
+
+  private chooseOption(): void {
+    if (this.phase !== 'over') return;
+    this.phase = 'done';
+    SoundManager.getInstance().playMenuClick();
+    this.cameras.main.fadeOut(400, 0, 0, 0);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      if (this.selected === 0) {
+        this.scene.restart({ chapter: this.chapter, retry: true });
+      } else {
+        SoundManager.getInstance().stopMusic(300);
+        this.scene.start('MenuScene');
+      }
+    });
+  }
+
   // --- Fim ------------------------------------------------------------------------------------
 
   /** Última pedra: um respiro olhando para cima e segue para a narração. */
   private arrive(): void {
     this.phase = 'done';
     this.hud.setVisible(false);
-    this.skipButton.setVisible(false);
     SoundManager.getInstance().playStampImpact();
     this.cameras.main.stopFollow();
     this.cameras.main.pan(this.nixy.x, this.nixy.y - this.scale.height * 0.35, 1600, 'Sine.easeInOut');
-    this.time.delayedCall(1700, () => this.finish(FADE_MS * 1.5, true));
-  }
-
-  private finish(fadeMs: number, fromArrive = false): void {
-    if (this.phase === 'done' && !fromArrive) return;
-    if (!fromArrive) SoundManager.getInstance().playMenuClick();
-    this.phase = 'done';
-    this.hud?.setVisible(false);
-    this.skipButton.setVisible(false);
-    this.cameras.main.fadeOut(fadeMs, 0, 0, 0);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start('ChapterIntroScene', { chapter: this.chapter, part: 'narration' });
+    this.time.delayedCall(1700, () => {
+      this.cameras.main.fadeOut(FADE_MS * 1.5, 0, 0, 0);
+      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+        this.scene.start('ChapterIntroScene', { chapter: this.chapter, part: 'narration' });
+      });
     });
   }
 
@@ -344,7 +527,7 @@ export class CrossingScene extends Phaser.Scene {
     g.strokeRect(-w / 2, -h / 2, w, h);
   }
 
-  /** Barra de escalada: enche conforme o jogador aperta. */
+  /** Barra de escalada (enche apertando) e, embaixo, o tempo que ainda dá para se segurar. */
   private drawGrip(): void {
     const { w, h } = this.bar;
     const g = this.barGfx;
@@ -355,33 +538,40 @@ export class CrossingScene extends Phaser.Scene {
     g.fillRect(-w / 2, -h / 2, this.grip * w, h);
     g.lineStyle(3, T.barEdge, 1);
     g.strokeRect(-w / 2, -h / 2, w, h);
+    const left = hangTimeLeft(this.hangMs, B);
+    g.fillStyle(T.timer, 1);
+    g.fillRect(-(w * left) / 2, h / 2 + 8, w * left, this.touch ? 8 : 5);
   }
 
   /** Troca a pose e o ponto de apoio (pés na pedra, ou mãos na beirada). */
   private setPose(pose: NixyPose): void {
     const art = NIXY[pose];
-    this.nixy.setTexture(art.key).setOrigin(art.anchor.x / ART_SIZE, art.anchor.y / ART_SIZE);
     this.breath?.stop();
     this.breath = undefined;
-    this.nixy.setScale(SCALE.nixy);
-    if (pose === 'idle') {
-      // Respirando: encolhe 1 pixel e volta, com os pés parados na pedra
-      this.breath = this.tweens.add({
-        targets: this.nixy,
-        scaleY: SCALE.nixy * BREATH.scaleY,
-        duration: BREATH.ms,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
-    }
+    this.tweens.killTweensOf(this.nixy);
+    this.nixy.setTexture(art.key).setOrigin(art.anchor.x / ART, art.anchor.y / ART).setScale(SCALE.nixy);
+  }
+
+  /** Respirando: encolhe e volta devagar, com os pés parados na pedra. */
+  private startBreath(): void {
+    this.breath?.stop();
+    this.breath = this.tweens.add({
+      targets: this.nixy,
+      scaleY: SCALE.nixy * BREATH.scaleY,
+      duration: BREATH.ms,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
   }
 
   private cleanup(): void {
     this.input.removeAllListeners();
+    this.input.keyboard?.removeAllListeners();
     this.input.keyboard?.removeAllKeys(true);
     this.time.removeAllEvents();
-    for (const a of [...Object.values(NIXY), ...ROCKS, BACKGROUND]) {
+    // Arte pequena (o tentar de novo recarrega rápido); sai da memória de vídeo do celular
+    for (const a of [...Object.values(NIXY), ROCK, BACKGROUND, TITLE]) {
       if (this.textures.exists(a.key)) this.textures.remove(a.key);
     }
   }
