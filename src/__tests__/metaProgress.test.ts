@@ -177,6 +177,26 @@ describe('MetaProgressManager (Lógica Pura de Meta-Progressão e Economia)', ()
     expect(manager.getDeathsToBoss('azazel')).toBe(1);
   });
 
+  it('mortes só contam na mesma jogada: começar de novo ou reabrir o jogo zera (o total fica nas estatísticas)', async () => {
+    const manager = await getFreshManager();
+    manager.recordStoryDeath('azazel');
+    manager.recordStoryDeath('azazel');
+    expect(manager.getDeathsToBoss('azazel')).toBe(2);
+
+    manager.startStorySession();
+    expect(manager.getDeathsToBoss('azazel')).toBe(0);
+    expect(manager.getStoryDeathCount()).toBe(0);
+    expect(manager.getStats().bossDeaths.azazel).toBe(2);
+
+    // Reabrir o jogo (instância nova lendo o save) também começa limpo
+    manager.recordStoryDeath('azazel');
+    vi.resetModules();
+    const reopened = await getFreshManager();
+    expect(reopened).not.toBe(manager);
+    expect(reopened.getStats().bossDeaths.azazel).toBe(3);
+    expect(reopened.getDeathsToBoss('azazel')).toBe(0);
+  });
+
   // =========================================================================
   // FILTRO POR MODO, MIGRAÇÃO DE SAVE E SANITIZAÇÃO
   // =========================================================================

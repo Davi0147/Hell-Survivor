@@ -120,6 +120,8 @@ export class MetaProgressManager {
   public static readonly CURRENT_SAVE_VERSION = 2;
 
   private data: MetaSaveData;
+  /** Mortes da sequência de tentativas atual. Fica só na memória (não vai para o save). */
+  private session: { deaths: number; bossDeaths: Record<string, number> } = { deaths: 0, bossDeaths: {} };
   public runSoulsCollected: number = 0;
 
   private constructor() {
@@ -292,7 +294,17 @@ export class MetaProgressManager {
     return { ...this.data.stats };
   }
 
+  /**
+   * Começou um capítulo do zero (não é o "tentar de novo" depois de morrer): zera as mortes da
+   * sequência. Revanche, misericórdia do chefe e falas de raiva só valem enquanto o jogador
+   * renasce na mesma jogada (decisão do dono, 2026-11-28); sair e voltar começa limpo.
+   */
+  public startStorySession(): void {
+    this.session = { deaths: 0, bossDeaths: {} };
+  }
+
   public recordStoryDeath(bossId?: string): number {
+    // Total da vida inteira (estatística salva)
     this.data.stats.storyDeathCount = (this.data.stats.storyDeathCount || 0) + 1;
     if (bossId) {
       if (!this.data.stats.bossDeaths) {
@@ -301,15 +313,20 @@ export class MetaProgressManager {
       this.data.stats.bossDeaths[bossId] = (this.data.stats.bossDeaths[bossId] || 0) + 1;
     }
     this.save();
-    return this.data.stats.storyDeathCount;
+    // Sequência atual (só na memória)
+    this.session.deaths++;
+    if (bossId) this.session.bossDeaths[bossId] = (this.session.bossDeaths[bossId] ?? 0) + 1;
+    return this.session.deaths;
   }
 
+  /** Mortes na sequência atual de tentativas (zera ao começar um capítulo do zero). */
   public getStoryDeathCount(): number {
-    return this.data.stats.storyDeathCount || 0;
+    return this.session.deaths;
   }
 
+  /** Mortes para este chefe na sequência atual de tentativas. */
   public getDeathsToBoss(bossId: string): number {
-    return (this.data.stats.bossDeaths && this.data.stats.bossDeaths[bossId]) || 0;
+    return this.session.bossDeaths[bossId] ?? 0;
   }
 
   // =========================================================================

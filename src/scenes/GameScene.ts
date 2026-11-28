@@ -284,6 +284,8 @@ export class GameScene extends Phaser.Scene implements ISandboxContext, ICombatB
     this.gameMode = data?.mode ?? 'story';
     this.currentChapter = data?.chapter ?? 1;
     this.isRevival = data?.isRevival ?? false;
+    // Capítulo começado do zero: as mortes de antes não contam (só o "tentar de novo" soma)
+    if (!this.isRevival) MetaProgressManager.getInstance().startStorySession();
     MetaProgressManager.getInstance().finalizeRunSouls();
     this.sandboxController = new SandboxController(this);
 
