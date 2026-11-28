@@ -5,6 +5,7 @@ import { GamepadManager } from './GamepadManager';
 import { SkipButton } from '../ui/SkipButton';
 import { InputHint } from '../ui/InputHint';
 import { DIALOGUE_THEME, INPUT_HINT_THEME } from '../config/theme';
+import { MIRRORED_PORTRAITS } from '../config/dialogues';
 
 /** Largura de tela para a qual a tela de diálogo foi desenhada (16:9). */
 const DIALOGUE_DESIGN_WIDTH = 1280;
@@ -310,7 +311,7 @@ export class DialogueSystem {
           this.setupDuo(line.duo);
         } else {
           this.hideDuo();
-          this.rightBustImage.setTexture(textureKey);
+          this.rightBustImage.setTexture(textureKey).setFlipX(MIRRORED_PORTRAITS.has(textureKey));
           this.fitBust(this.rightBustImage);
           this.rightBustImage.setAlpha(1);
         }
@@ -386,7 +387,7 @@ export class DialogueSystem {
           });
         } else {
           this.hideDuo();
-          this.rightBustImage.setTexture(textureKey);
+          this.rightBustImage.setTexture(textureKey).setFlipX(MIRRORED_PORTRAITS.has(textureKey));
           this.fitBust(this.rightBustImage);
           this.rightBustImage.clearTint();
           this.rightBustImage.setPosition(width - 70, height + 8);

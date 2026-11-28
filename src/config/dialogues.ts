@@ -229,7 +229,13 @@ export const ROSALIN_INTRO_DIALOGUE: DialogueLine[] = [
 ];
 
 /** Primeiro encontro com Azazel (chefe do Capítulo 2). Roteiro do dono (2026-11-27). */
-const azazelSays = (text: string): DialogueLine => ({ speaker: 'azazel', speakerName: 'Azazel', portraitKey: 'chat-azazel', text });
+/**
+ * Retratos desenhados olhando para o lado de fora da tela: a conversa espelha para eles
+ * olharem para a Nixy (pedido do dono, 2026-11-28).
+ */
+export const MIRRORED_PORTRAITS: ReadonlySet<string> = new Set(['chat-azazel']);
+
+const azazelSays =(text: string): DialogueLine => ({ speaker: 'azazel', speakerName: 'Azazel', portraitKey: 'chat-azazel', text });
 
 export const AZAZEL_INTRO_DIALOGUE: DialogueLine[] = [
   azazelSays('O que uma criatura tão inferior está fazendo causando desgraça no reino?'),
