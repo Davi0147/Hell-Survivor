@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e novas funcionalidades deste projeto são documentadas neste arquivo.
 
+## [Não publicado] — Travessia do Capítulo 2 mais longa
+
+#### Resumo para o Jogador
+- **A travessia das pedras ficou 50% maior:** agora são 12 pulos em vez de 8. A dificuldade sobe mais devagar ao longo do caminho e termina no mesmo ponto de antes.
+
+#### Técnico
+- `CROSSING_BALANCE.jumps`: 8 → 12 (pedras, câmera e rampa de dificuldade já seguem esse número).
+
 ## [Não publicado] — Morcego Coletor busca gemas longe
 
 #### Resumo para o Jogador

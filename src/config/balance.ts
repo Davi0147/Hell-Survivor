@@ -96,8 +96,8 @@ export const CAMERA_BALANCE = {
  * a tempo, ela cai (fim de jogo, tenta de novo). A faixa estreita e o marcador acelera.
  */
 export const CROSSING_BALANCE = {
-  /** Quantos pulos até o outro lado. */
-  jumps: 8,
+  /** Quantos pulos até o outro lado (dono pediu 50% mais longo: era 8). */
+  jumps: 12,
   /** Largura da faixa certa (fração da barra), da primeira à última pedra. */
   zoneWidth: { first: 0.3, last: 0.14 },
   /** Ida e volta do marcador (ms), da primeira à última pedra. */
