@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e novas funcionalidades deste projeto são documentadas neste arquivo.
 
+## [Não publicado] — Nixy com sprite novo
+
+#### Resumo para o Jogador
+- **Nixy redesenhada** para combinar com a arte dela: cabelo magenta solto, chifres, rosto branco com o queixo preto e os dentes, roupa preta fosca, capa roxa, luvas brancas, botas e cauda. Mesmo tamanho na tela de antes, com o dobro de detalhe.
+- Andar, correr e uma pose própria da esquiva (inclinada para a frente).
+
+#### Técnico
+- PixelLab em 128 px (`docs/ART_PROMPTS.md` §30): personagem e andar/correr em sul, leste e norte; oeste = leste espelhado, diagonais = vista de lado. Montagem por `scripts/pack-nixy.py` (só alinha, recorta numa caixa comum de 120x126 e espelha; nada redesenhado). Originais em `art-source/novos/nixy-128/`.
+- `systems/NixyAssets.ts` carrega e cria as animações com os mesmos nomes de antes (+ `nixy-dash-*`); `NIXY_SPRITE` (escala 0.53, colisão igual à antiga no mundo, caixa dos pés do prólogo). O dano usa a pose parada.
+- Removidos os sprites antigos não usados (`Idle`, `Running`, `Full_Sprint`, `taking_damage`, `sitting_down`); ficam no histórico do git.
+
 ## [Não publicado] — Estátua sem pedestal, música baixa nos diálogos e ajustes
 
 #### Resumo para o Jogador
