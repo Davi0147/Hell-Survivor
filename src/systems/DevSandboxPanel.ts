@@ -18,6 +18,9 @@ import { CRIT_BALANCE } from '../config/balance';
 import { COLORS, FX_COLORS, TALISMAN_THEME, SHYLPH_THEME } from '../config/theme';
 import { TALISMAN_RARITIES } from './talismanRules';
 
+/** Botões de gemas do Modo de Teste (chuva de gemas e monte longe para o morcego). */
+const GEM_BUTTON = { color: 0x064e3b, border: 0x10b981, toast: '#34d399' } as const;
+
 /** Itens de mapa novos (v0.11.0) com botão no Modo de Teste. */
 const SANDBOX_NEW_ITEMS: { type: MapItemType; label: string }[] = [
   { type: 'bomb', label: 'BOMBA INFERNAL' },
@@ -1522,11 +1525,20 @@ export class DevSandboxPanel {
       },
       {
         label: 'CHUVA DE GEMAS DE XP (+20 GEMAS AO REDOR)',
-        color: 0x064e3b,
-        border: 0x10b981,
+        color: GEM_BUTTON.color,
+        border: GEM_BUTTON.border,
         action: () => {
           gs.sandboxSpawnGemShower(20);
-          this.showToast('+20 GEMAS DE ALMA GERADAS AO REDOR!', '#34d399');
+          this.showToast('+20 GEMAS DE ALMA GERADAS AO REDOR!', GEM_BUTTON.toast);
+        }
+      },
+      {
+        label: 'MONTE DE GEMAS LONGE (TESTE DO MORCEGO)',
+        color: GEM_BUTTON.color,
+        border: GEM_BUTTON.border,
+        action: () => {
+          gs.sandboxSpawnFarGemCluster();
+          this.showToast('MONTE DE GEMAS CRIADO LONGE DA NIXY!', GEM_BUTTON.toast);
         }
       },
       {
@@ -1543,9 +1555,9 @@ export class DevSandboxPanel {
     itemActions.forEach((act, idx) => {
       this.createActionButton(
         col2X,
-        y + 26 + idx * 29,
+        y + 26 + idx * 27,
         colW,
-        25,
+        24,
         act.label,
         act.color,
         act.border,

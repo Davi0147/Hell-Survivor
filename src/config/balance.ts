@@ -1345,7 +1345,29 @@ export const TALISMAN_BALANCE = {
     idleFps: 4,
     /** Gêmea e Slime seguem com folga: voltam a andar acima de `startPx`, param a `stopPx`. */
     looseFollow: { startPx: 52, stopPx: 14 },
-    bat: { scale: 1, orbitSpeed: 2.2, pullEveryMs: 1400, pullRadius: 150, peckEveryMs: 900, peckRange: 70, peckDamage: 7 },
+    bat: {
+      scale: 1, orbitSpeed: 2.2, pullEveryMs: 1400, pullRadius: 150, peckEveryMs: 900, peckRange: 70, peckDamage: 7,
+      /**
+       * Viagem de coleta: o morcego voa até o lugar com mais gemas juntas longe da heroína,
+       * puxa o grupo e volta para entregar (o XP só conta na entrega).
+       * - `scanEveryMs`: de quanto em quanto tempo procura um grupo (parado ao lado dela).
+       * - `cooldownMs`: descanso depois de cada viagem (`emptyCooldownMs` se voltou sem nada).
+       * - `cellSize`: grade da busca; o grupo é a célula + as 8 vizinhas (~3 x cellSize de lado).
+       * - `minGems`: menos que isso no grupo não vale a viagem.
+       * - `minDistance`/`maxDistance`: perto demais a heroína pega sozinha; longe demais não vai.
+       * - `gatherRadius`: raio em volta dele que é puxado ao chegar (cobre o grupo da busca).
+       * - `gemPullSpeed`: velocidade inicial das gemas indo até ele (aceleram).
+       * - `gatherMaxMs`: tempo máximo esperando as gemas chegarem; o que faltar ele pega na hora.
+       * - `tripMaxMs`: ida longa demais (heroína correu para longe): desiste e volta.
+       * - `deliverRange`: distância da heroína em que a carga é entregue.
+       */
+      courier: {
+        scanEveryMs: 1500, cooldownMs: 6000, emptyCooldownMs: 2500,
+        cellSize: 110, minGems: 6, minDistance: 420, maxDistance: 1800,
+        flySpeed: 520, returnSpeed: 480, gatherRadius: 210, gemPullSpeed: 380,
+        gatherMaxMs: 1600, tripMaxMs: 12000, deliverRange: 26, carryIconScale: 0.4,
+      },
+    },
     slime: { scale: 1, followSpeed: 210, jumpEveryMs: 2600, jumpRange: 260, jumpMs: 420, splashRadius: 72, splashDamage: 24 },
     /** `restAngle`: onde o cão espera ao lado da heroína (radianos; cada pet num lugar, para não empilhar). */
     hound: { scale: 1, speed: 230, biteEveryMs: 520, biteRange: 26, biteDamage: 18, seekRange: 300, targets: 1, stunMs: 0, restAngle: 0.8 },

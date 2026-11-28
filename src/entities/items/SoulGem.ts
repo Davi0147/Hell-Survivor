@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { BaseCharacter } from '../characters/BaseCharacter';
 import { SoundManager } from '../../systems/SoundManager';
+import { gemUltimateCharge } from '../../systems/batCourierRules';
 
 export type GemType = 'green' | 'blue' | 'red' | 'purple' | 'gold' | 'orange';
 
@@ -8,6 +9,12 @@ export class SoulGem extends Phaser.Physics.Arcade.Sprite {
   public xpValue: number = 5;
   public gemType: GemType = 'green';
   public isAttracted: boolean = false;
+  /**
+   * Viagem do Morcego Coletor que reservou esta gema (0 = livre). Reservada, ela é puxada pelo
+   * morcego e não pela heroína; o Ímã (`forceMagnetPull`) desfaz a reserva. Zera ao voltar da
+   * pool, então uma gema reciclada nunca herda a reserva de outra.
+   */
+  public courierClaim: number = 0;
 
   private attractSpeed: number = 220;
   private bobTimer: number = 0;
@@ -35,6 +42,7 @@ export class SoulGem extends Phaser.Physics.Arcade.Sprite {
     this.baseY = y;
     this.gemType = type;
     this.isAttracted = false;
+    this.courierClaim = 0;
     this.attractSpeed = 220;
     this.bobTimer = Math.random() * Math.PI * 2;
 
@@ -102,7 +110,8 @@ export class SoulGem extends Phaser.Physics.Arcade.Sprite {
   }
 
   public updateGem(player: BaseCharacter, deltaMs: number): void {
-    if (!this.active) return;
+    // Reservada pelo morcego: quem a move é ele (BatPet), até ela chegar nele
+    if (!this.active || this.courierClaim !== 0) return;
 
     const dx = player.x - this.x;
     const dy = player.y - this.y;
@@ -137,6 +146,7 @@ export class SoulGem extends Phaser.Physics.Arcade.Sprite {
    * Força a atração imediata e em alta velocidade pelo Ímã Especial do mapa
    */
   public forceMagnetPull(): void {
+    this.courierClaim = 0;
     this.isAttracted = true;
     this.attractSpeed = Math.max(this.attractSpeed, 420);
   }
@@ -150,16 +160,25 @@ export class SoulGem extends Phaser.Physics.Arcade.Sprite {
 
     // 3. Concede XP e carga de Ultimate ao jogador (+25% para roxa, +50% para dourada)
     player.gainXp(this.xpValue);
-    let ultGain = this.xpValue * 0.15;
-    if (this.gemType === 'purple') ultGain = 25;
-    else if (this.gemType === 'gold') ultGain = 50;
-    player.gainUltimateCharge(ultGain);
+    player.gainUltimateCharge(gemUltimateCharge(this.gemType, this.xpValue));
 
     // 4. Desativa e retorna para a pool
     this.deactivate();
   }
 
+  /**
+   * O morcego pegou a gema: some (com faísca, se estiver na tela) e devolve o valor para ele
+   * carregar. O XP só é dado à heroína na entrega.
+   */
+  public absorbByCourier(): { type: GemType; xp: number } {
+    const taken = { type: this.gemType, xp: this.xpValue };
+    if (this.visible) this.emitPickupSparkles();
+    this.deactivate();
+    return taken;
+  }
+
   public deactivate(): void {
+    this.courierClaim = 0;
     this.setActive(false);
     this.setVisible(false);
     const body = this.body as Phaser.Physics.Arcade.Body;

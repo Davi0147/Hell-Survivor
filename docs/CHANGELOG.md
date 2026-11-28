@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e novas funcionalidades deste projeto são documentadas neste arquivo.
 
+## [Não publicado] — Morcego Coletor busca gemas longe
+
+#### Resumo para o Jogador
+- **O Morcego Coletor agora trabalha de verdade:** de tempos em tempos ele procura o lugar do mapa com mais gemas juntas longe da Nixy, voa até lá, puxa o monte todo para si e volta voando para entregar. O XP (e a carga da Suprema) entra quando ele chega de volta. Dá para ver a gema mais rara da carga pendurada nele.
+- Ele só sai por montes que valem a viagem (6 gemas ou mais, nem perto demais nem longe demais) e descansa uns segundos entre as viagens. Perto da Nixy continua puxando as gemas próximas e bicando monstros.
+- Nada se perde nem duplica: se o Ímã ou a Nixy pegarem as gemas antes, elas contam uma vez só.
+
+#### Técnico
+- Busca do grupo em grade (custo linear, a cada 1,5 s só com ele parado) sobre sprites livres + `GemReserve`; regras puras em `batCourierRules.ts` (`findGemCluster`, `GemCarry`, `effectiveGemType`, `gemUltimateCharge`), testadas.
+- Reserva de gema por viagem (`SoulGem.courierClaim`), `GemReserve.takeWithinRadius`, números em `TALISMAN_BALANCE.pets.bat.courier`. Modo de Teste: botão "MONTE DE GEMAS LONGE".
+
 ## [Não publicado] — Mortes contam só na mesma jogada e retrato do Azazel
 
 #### Resumo para o Jogador

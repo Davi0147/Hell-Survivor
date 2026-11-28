@@ -2,6 +2,13 @@ import Phaser from 'phaser';
 import type { BaseCharacter } from '../characters/BaseCharacter';
 import type { BaseEnemy } from '../enemies/BaseEnemy';
 import type { SoulBoltWeapon } from '../weapons/SoulBoltWeapon';
+import type { StoredGem } from '../../systems/GemReserve';
+
+/** Acesso ao depósito de gemas fora da tela (implementado pelo `PickupSpawnSystem`). */
+export interface IGemCourierAccess {
+  readonly storedGems: readonly Readonly<StoredGem>[];
+  takeStoredGemsInRadius(x: number, y: number, radius: number): StoredGem[];
+}
 
 /** O que pets e armas únicas usam da cena de jogo. */
 export interface ITalismanContext {
@@ -9,6 +16,8 @@ export interface ITalismanContext {
   readonly player: BaseCharacter;
   readonly enemiesGroup: Phaser.GameObjects.Group;
   readonly gemsGroup?: Phaser.GameObjects.Group;
+  /** Gemas guardadas fora da tela (Morcego Coletor busca e leva as de longe). */
+  readonly gemCourier?: IGemCourierAccess;
   /** Liga os tiros de um Disparo de Almas extra (Gêmea Sombria) aos monstros. */
   registerSoulBoltOverlap(weapon: SoulBoltWeapon): void;
   /** Imunidade curta de contato (escudo quebrado). */

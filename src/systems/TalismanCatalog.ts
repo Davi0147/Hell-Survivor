@@ -61,7 +61,7 @@ export interface TalismanDef {
  */
 export const TALISMAN_CATALOG: readonly TalismanDef[] = [
   { id: 'pet_bat', rarity: 'common', kind: 'pet', name: 'MORCEGO COLETOR', icon: 'talisman-icon-pet_bat',
-    description: 'Voa ao seu redor, puxa as gemas de perto e bica os monstros.' },
+    description: 'Busca os montes de gemas longe de você e traz tudo de volta. Também bica monstros.' },
   { id: 'wpn_chain_spark', rarity: 'common', kind: 'weapon', name: 'FAÍSCA ENCADEADA', icon: 'talisman-icon-wpn_chain_spark',
     description: 'Um raio acerta o monstro mais perto e pula para mais 3.' },
   { id: 'pet_slime', rarity: 'uncommon', kind: 'pet', name: 'SLIME SALTADOR', icon: 'talisman-icon-pet_slime',

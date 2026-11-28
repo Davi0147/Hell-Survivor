@@ -72,6 +72,7 @@ export interface ISandboxContext extends Phaser.Scene {
   sandboxClearEnemies(withDrops: boolean): number;
   sandboxRemoveWeapon(weaponClass: abstract new (...args: never[]) => unknown): void;
   sandboxSpawnGemShower(count?: number): void;
+  sandboxSpawnFarGemCluster(): void;
   sandboxClearItemsAndGems(): void;
 
   // Spawners de monstros e chefes
@@ -366,6 +367,24 @@ export class SandboxController {
       this.context.spawnGemAt(gx, gy, gType);
     }
     DebugSessionLogger.getInstance().log('ITEM', 'INFO', `Chuva de ${count} gemas de XP gerada via Sandbox.`);
+  }
+
+  /**
+   * Monte de gemas longe da heroína (teste do Morcego Coletor): fora da tela elas vão para o
+   * depósito, como as de verdade.
+   */
+  public spawnFarGemCluster(count: number = 14, distance: number = 700): void {
+    const p = this.context.player;
+    const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
+    const cx = p.x + Math.cos(angle) * distance;
+    const cy = p.y + Math.sin(angle) * distance;
+    const types: GemType[] = ['green', 'green', 'blue', 'red'];
+    for (let i = 0; i < count; i++) {
+      const a = Phaser.Math.FloatBetween(0, Math.PI * 2);
+      const r = Phaser.Math.Between(0, 70);
+      this.context.spawnGemAt(cx + Math.cos(a) * r, cy + Math.sin(a) * r, Phaser.Math.RND.pick(types));
+    }
+    DebugSessionLogger.getInstance().log('ITEM', 'INFO', `Monte de ${count} gemas a ${distance}px gerado via Sandbox (teste do morcego).`);
   }
 
   public clearItemsAndGems(): void {

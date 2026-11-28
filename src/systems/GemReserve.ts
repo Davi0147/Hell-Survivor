@@ -66,6 +66,24 @@ export class GemReserve {
     return taken;
   }
 
+  /** Leitura das gemas guardadas, sem copiar (busca do Morcego Coletor). Não alterar. */
+  public get entries(): readonly Readonly<StoredGem>[] {
+    return this.gems;
+  }
+
+  /** Retira as gemas guardadas dentro do círculo (o Morcego Coletor leva para a heroína). */
+  public takeWithinRadius(x: number, y: number, radius: number): StoredGem[] {
+    const taken: StoredGem[] = [];
+    const rSq = radius * radius;
+    const kept: StoredGem[] = [];
+    for (const g of this.gems) {
+      if ((g.x - x) * (g.x - x) + (g.y - y) * (g.y - y) <= rSq) taken.push(g);
+      else kept.push(g);
+    }
+    if (taken.length > 0) this.gems = kept;
+    return taken;
+  }
+
   /**
    * Esvazia o depósito agrupando tudo em no máximo `maxGroups` gemas (XP somado),
    * para o Ímã puxar o mapa inteiro sem criar centenas de sprites.

@@ -7,7 +7,7 @@ import type { BaseCharacter } from '../entities/characters/BaseCharacter';
 import { getAltarEvolutionCards, UpgradeGameScene } from './UpgradeCatalog';
 import { altarCompletionAction, altarPresence } from './altarRules';
 import { DebugSessionLogger } from './DebugSessionLogger';
-import { GemReserve } from './GemReserve';
+import { GemReserve, type StoredGem } from './GemReserve';
 import { BALANCE, PERFORMANCE_LIMITS, getChapterConfig, ALTAR_BALANCE } from '../config/balance';
 
 /** Contrato mínimo que a cena de jogo expõe para o PickupSpawnSystem. */
@@ -135,6 +135,16 @@ export class PickupSpawnSystem {
     this.gemReserve.clear();
   }
 
+  /** Gemas guardadas fora da tela, só para leitura (busca do Morcego Coletor). */
+  public get storedGems(): readonly Readonly<StoredGem>[] {
+    return this.gemReserve.entries;
+  }
+
+  /** Tira do depósito as gemas guardadas no círculo (o Morcego Coletor as carrega). */
+  public takeStoredGemsInRadius(x: number, y: number, radius: number): StoredGem[] {
+    return this.gemReserve.takeWithinRadius(x, y, radius);
+  }
+
   /**
    * Ímã de Almas: as gemas guardadas voltam como sprites (agrupadas, com o XP somado)
    * para serem puxadas junto com as que já estão na tela.
@@ -206,8 +216,8 @@ export class PickupSpawnSystem {
     for (let i = 0; i < gems.length; i++) {
       const g = gems[i];
       if (!g.active) continue;
-      // Gema já sendo puxada continua viva até chegar ao jogador
-      if (!g.isAttracted && (g.x < park.left || g.x > park.right || g.y < park.top || g.y > park.bottom)) {
+      // Gema já sendo puxada (pela heroína ou pelo morcego) continua viva até chegar
+      if (!g.isAttracted && g.courierClaim === 0 && (g.x < park.left || g.x > park.right || g.y < park.top || g.y > park.bottom)) {
         this.gemReserve.store(g.x, g.restY, g.gemType, g.xpValue);
         g.deactivate();
         continue;

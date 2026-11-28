@@ -63,6 +63,7 @@ function createTalismanContext(gs: GameScene): ITalismanSystemContext {
     get player() { return gs.player; },
     get enemiesGroup() { return gs.enemiesGroup; },
     get gemsGroup() { return gs.gemsGroup; },
+    get gemCourier() { return gs.pickupSpawner; },
     get isGameOver() { return gs.isGameOver; },
     registerSoulBoltOverlap: (w) => gs.registerSoulBoltOverlap(w),
     grantInvulnerability: (ms) => gs.grantInvulnerability(ms),
@@ -1547,6 +1548,10 @@ export class GameScene extends Phaser.Scene implements ISandboxContext, ICombatB
 
   public sandboxSpawnGemShower(count: number = 20): void {
     this.sandboxController.spawnGemShower(count);
+  }
+
+  public sandboxSpawnFarGemCluster(): void {
+    this.sandboxController.spawnFarGemCluster();
   }
 
   public sandboxClearItemsAndGems(): void {
