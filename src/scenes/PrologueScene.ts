@@ -32,7 +32,6 @@ import {
 import { DialogueSystem } from '../systems/DialogueSystem';
 import { GamepadManager } from '../systems/GamepadManager';
 import { SoundManager } from '../systems/SoundManager';
-import { NIXY_SPRITE } from '../systems/NixyAssets';
 import { TouchControls } from '../ui/TouchControls';
 import { InputHint } from '../ui/InputHint';
 import { isTouchDevice } from '../ui/SkipButton';
@@ -42,8 +41,7 @@ import { isTouchDevice } from '../ui/SkipButton';
  * tamanhos diferentes (64 parada, 84 correndo) com ela centralizada, então a caixa é medida a
  * partir do CENTRO do quadro: `belowCenter` = do centro até o topo da caixa.
  */
-/** Caixa dos pés da Nixy (px do quadro do sprite de 128 px; ver NixyAssets). */
-const FEET_BOX = { w: NIXY_SPRITE.feet.width, h: NIXY_SPRITE.feet.height, belowCenter: NIXY_SPRITE.feet.belowCenter } as const;
+const FEET_BOX = { w: 28, h: 8, belowCenter: 20 } as const;
 const ROOM_DEPTH = 0;
 const ACTOR_DEPTH = 10;
 /** Folga (px originais) ao encaixar os pés na faixa andável da sala nova. */
@@ -136,8 +134,7 @@ export class PrologueScene extends Phaser.Scene {
     // 1. Nixy, na escala da sala (do tamanho certo perto das portas)
     const actorScale = PROLOGUE_BALANCE.actorScalePerRoomScale * this.s;
     this.player = new Nixy(this, 0, 0);
-    // O sprite da Nixy é de 128 px reduzido (NIXY_SPRITE.scale): na sala ela fica do mesmo tamanho
-    this.player.setScale(actorScale * NIXY_SPRITE.scale);
+    this.player.setScale(actorScale);
     const speedMult = PROLOGUE_BALANCE.speedPerRoomScale * this.s;
     this.player.baseSpeed *= speedMult;
     this.player.sprintSpeed *= speedMult;

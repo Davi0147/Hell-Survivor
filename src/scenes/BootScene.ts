@@ -14,7 +14,6 @@ import { CARD_FRAME_KEYS, CHAPTER_UI_PIECES, TALISMAN_THEME, chapterUiKey } from
 import { CHAPTERS } from '../config/chapterCatalog';
 import { preloadShylphAssets, createShylphAnims, unloadShylphAssets } from '../systems/ShylphAssets';
 import { preloadChapter3EnemyAssets, createChapter3EnemyAnims, unloadChapter3EnemyAssets } from '../systems/Chapter3EnemyAssets';
-import { preloadNixyAssets, createNixyAnims, unloadNixyAssets } from '../systems/NixyAssets';
 
 /** Arquivos em public/assets/sprites/enemies/Azazel/Projectiles (texturas `azazel-proj-<nome>`). */
 const AZAZEL_PROJECTILE_ART = ['comet', 'orb-glossy', 'orb-spiral', 'needle'] as const;
@@ -36,7 +35,21 @@ export class BootScene extends Phaser.Scene {
     this.sound.removeByKey('bgm-spooky');
     if (this.textures.exists('menu-background')) this.textures.remove('menu-background');
     // Limpeza profunda de texturas e animações anteriores para permitir hot-reload sob demanda
-    unloadNixyAssets(this.textures, this.anims);
+    for (const dir of DIRECTIONS_8) {
+      if (this.textures.exists(`nixy-idle-${dir}`)) this.textures.remove(`nixy-idle-${dir}`);
+      if (this.textures.exists(`nixy-hurt-${dir}`)) this.textures.remove(`nixy-hurt-${dir}`);
+      if (this.textures.exists(`nixy-sitting-${dir}`)) this.textures.remove(`nixy-sitting-${dir}`);
+
+      if (this.anims.exists(`nixy-idle-${dir}`)) this.anims.remove(`nixy-idle-${dir}`);
+      if (this.anims.exists(`nixy-hurt-${dir}`)) this.anims.remove(`nixy-hurt-${dir}`);
+      if (this.anims.exists(`nixy-run-${dir}`)) this.anims.remove(`nixy-run-${dir}`);
+      if (this.anims.exists(`nixy-sprint-${dir}`)) this.anims.remove(`nixy-sprint-${dir}`);
+
+      for (let i = 0; i < 8; i++) {
+        if (this.textures.exists(`nixy-run-${dir}-${i}`)) this.textures.remove(`nixy-run-${dir}-${i}`);
+        if (this.textures.exists(`nixy-sprint-${dir}-${i}`)) this.textures.remove(`nixy-sprint-${dir}-${i}`);
+      }
+    }
 
     // Limpar texturas do Zombie Dog
     const DOG_DIRS = ['east', 'north', 'south', 'west'] as const;
@@ -253,8 +266,49 @@ export class BootScene extends Phaser.Scene {
       console.error(`[BootScene] ERRO ao carregar arquivo: ${fileObj.key} (${fileObj.src})`);
     });
 
-    // 1-5. Nixy (parada, andar, correr; 4 direções reais, diagonais = vista de lado)
-    preloadNixyAssets(this.load, cacheBuster);
+    // 1. Carregar sprites de Idle (8 direções) com timestamp dinâmico
+    for (const dir of DIRECTIONS_8) {
+      this.load.image(
+        `nixy-idle-${dir}`,
+        `assets/sprites/nixy/Idle/rotations/${dir}.png?t=${cacheBuster}`
+      );
+    }
+
+    // 2. Carregar sprites de Corrida (8 direções x 8 frames)
+    for (const dir of DIRECTIONS_8) {
+      for (let i = 0; i < 8; i++) {
+        this.load.image(
+          `nixy-run-${dir}-${i}`,
+          `assets/sprites/nixy/Running/${dir}/frame_00${i}.png?t=${cacheBuster}`
+        );
+      }
+    }
+
+    // 3. Carregar sprites de Full Sprint (8 direções x 8 frames)
+    for (const dir of DIRECTIONS_8) {
+      for (let i = 0; i < 8; i++) {
+        this.load.image(
+          `nixy-sprint-${dir}-${i}`,
+          `assets/sprites/nixy/Full_Sprint/${dir}/frame_00${i}.png?t=${cacheBuster}`
+        );
+      }
+    }
+
+    // 4. Carregar sprites de Dano (taking_damage) nos 8 ângulos
+    for (const dir of DIRECTIONS_8) {
+      this.load.image(
+        `nixy-hurt-${dir}`,
+        `assets/sprites/nixy/taking_damage/rotations/${dir}.png?t=${cacheBuster}`
+      );
+    }
+
+    // 5. Carregar sprites de Sentada
+    for (const dir of DIRECTIONS_8) {
+      this.load.image(
+        `nixy-sitting-${dir}`,
+        `assets/sprites/nixy/sitting_down/rotations/${dir}.png?t=${cacheBuster}`
+      );
+    }
 
     // 6. Carregar textura do chão enviada pelo usuário (Chão1.jpg)
     this.load.image('floor-tile', `assets/textures/chao1.jpg?t=${cacheBuster}`);
@@ -935,8 +989,50 @@ export class BootScene extends Phaser.Scene {
     this.createBloodDaggerTexture();
     this.createAzazelVfxTextures();
 
-    // 3. Animações da Nixy (mesmos nomes de antes, para as 8 direções)
-    createNixyAnims(this.anims);
+    // 3. Registrar animações da Nixy para as 8 direções
+    for (const dir of DIRECTIONS_8) {
+      // Animação de corrida normal
+      const runFrames = [];
+      for (let i = 0; i < 8; i++) {
+        runFrames.push({ key: `nixy-run-${dir}-${i}` });
+      }
+
+      this.anims.create({
+        key: `nixy-run-${dir}`,
+        frames: runFrames,
+        frameRate: 11,
+        repeat: -1
+      });
+
+      // Animação de Full Sprint (corrida acelerada)
+      const sprintFrames = [];
+      for (let i = 0; i < 8; i++) {
+        sprintFrames.push({ key: `nixy-sprint-${dir}-${i}` });
+      }
+
+      this.anims.create({
+        key: `nixy-sprint-${dir}`,
+        frames: sprintFrames,
+        frameRate: 14,
+        repeat: -1
+      });
+
+      // Animação de idle (utiliza o frame da pose estática atualizada)
+      this.anims.create({
+        key: `nixy-idle-${dir}`,
+        frames: [{ key: `nixy-idle-${dir}` }],
+        frameRate: 1,
+        repeat: -1
+      });
+
+      // Animação/Pose de reação a dano (taking_damage)
+      this.anims.create({
+        key: `nixy-hurt-${dir}`,
+        frames: [{ key: `nixy-hurt-${dir}` }],
+        frameRate: 1,
+        repeat: -1
+      });
+    }
 
     // Iniciar o Menu Principal de seleção de modo após aguardar as fontes do jogo
     const startMenu = (): void => {

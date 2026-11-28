@@ -1966,20 +1966,6 @@ Montagem: `python scripts/pack-strip.py <pasta> <saída.png> [--skip N] --crop` 
 
 ---
 
-## 30. Nixy em 128 px pela API do PixelLab (2026-11-28)
-
-O que o dono aprovou: `art-source/novos/nixy-128/prompt-personagem.json` (descrição completa; 128x128, 8 direções, "low top-down", contorno preto). Animações `walk` e `run` (8 quadros) em sul, leste e norte: 4 gerações cada em 128 px (24 no total).
-
-**Lições (custaram gerações):**
-- Em 96 px o rosto tem ~13 px e a IA não acerta o rosto dela; 128 px ficou bem melhor.
-- `reference_image` com a folha de referência deixou tudo borrado e em pose de T. Não usar.
-- Frases como "the same in every direction including the side view" fazem a IA desenhar uma FOLHA (duas figuras no mesmo quadro). Evitar.
-- A IA inventou rabo de cavalo: escrever "hair worn completely LOOSE, NOT tied, NO ponytail".
-- Cores certas pela descrição: pele "almost pure WHITE", capa "DARK PURPLE ... never black", roupa "MATTE ... no shine".
-- **Não redesenhar o rosto por código** (o dono reprovou; ver a memória do projeto). Ajustes só de alinhar, recortar e espelhar.
-
----
-
 ## 28. Kits de cenário dos Capítulos 2 e 3 (prompts completos, prontos para colar)
 
 Mesmo método da seção 12: cada capítulo tem **4 imagens** (piso, folha A de objetos grandes, folha B de detalhes de chão, altar). Cada prompt abaixo já está completo, é só colar. Gere as 4 imagens de um capítulo no mesmo gerador e, se der, com a mesma *seed*.

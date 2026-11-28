@@ -3,7 +3,6 @@ import { BaseCharacter } from './BaseCharacter';
 import { BALANCE } from '../../config/balance';
 import { MetaProgressManager } from '../../systems/MetaProgressManager';
 import { FX_COLORS } from '../../config/theme';
-import { NIXY_SPRITE } from '../../systems/NixyAssets';
 import {
   getStatusEffectTint,
   applyAcidRoot as applyAcidRootPure,
@@ -39,14 +38,6 @@ export class Nixy extends BaseCharacter {
     super(scene, x, y, 'nixy-idle-south', BALANCE.NIXY);
     this.characterId = 'nixy';
     this.characterName = 'NIXY';
-    // Sprite novo (128 px) reduzido para a altura de antes; colisão nos pés (ver NixyAssets)
-    this.setScale(NIXY_SPRITE.scale);
-    const body = this.body as Phaser.Physics.Arcade.Body | null;
-    if (body) {
-      const b = NIXY_SPRITE.body;
-      body.setSize(b.width, b.height, false);
-      body.setOffset(b.offsetX, b.offsetY);
-    }
     this.applyMetaProgressBlessings();
     this.play('nixy-idle-south');
 
@@ -218,16 +209,6 @@ export class Nixy extends BaseCharacter {
       const hurtKey = `nixy-hurt-${dir}`;
       if (this.anims.currentAnim?.key !== hurtKey) {
         this.play(hurtKey, true);
-        this.anims.timeScale = 1.0;
-      }
-      return;
-    }
-
-    // 1.1. Esquiva: pose inclinada para a frente durante a arrancada (o rastro fantasma continua)
-    if (this.isDashing) {
-      const dashKey = `nixy-dash-${dir}`;
-      if (this.anims.currentAnim?.key !== dashKey && this.scene.anims.exists(dashKey)) {
-        this.play(dashKey, true);
         this.anims.timeScale = 1.0;
       }
       return;
