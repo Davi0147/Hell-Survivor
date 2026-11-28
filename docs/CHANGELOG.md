@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e novas funcionalidades deste projeto são documentadas neste arquivo.
 
+## [Não publicado] — Mortes contam só na mesma jogada e retrato do Azazel
+
+#### Resumo para o Jogador
+- **Revanche só na mesma jogada:** a fala de revanche do chefe, a ajuda depois de morrer (chefe um pouco mais fraco) e as falas de raiva da Nixy só contam as mortes enquanto você usa "Tentar de novo". Começar o capítulo pelo menu ou reabrir o jogo volta para a conversa de apresentação (ex.: o Azazel "Deus do novo mundo").
+- **Retrato do Azazel na conversa** agora olha para a Nixy (estava virado para fora da tela).
+
+#### Técnico
+- `MetaProgressManager`: contagem da sequência só na memória (`startStorySession`, chamado no `GameScene.init` quando não é ressurreição); `stats.bossDeaths`/`storyDeathCount` continuam como total salvo.
+- `MIRRORED_PORTRAITS` (`dialogues.ts`) espelha retratos no `DialogueSystem`.
+
 ## [Não publicado] — Travessia: arte do dono, abertura com título e queda
 
 #### Resumo para o Jogador
