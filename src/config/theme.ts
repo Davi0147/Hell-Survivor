@@ -278,6 +278,26 @@ export const SIDE_NOTICE_THEME = {
   stroke: '#000000',
 } as const;
 
+/** Abertura dos capítulos (ChapterIntroScene): caixa de fala da Nixy e narração no preto. */
+export const CHAPTER_INTRO_THEME = {
+  black: 0x000000,
+  boxShadow: 0x000000,
+  boxShadowAlpha: 0.78,
+  boxFill: 0x160207,
+  boxFillAlpha: 0.96,
+  boxEdge: 0xffffff,
+  boxAccent: 0xc59b27,
+  nameplate: 0x9d0208,
+  nameText: '#ffffff',
+  nameStroke: '#000000',
+  lineText: '#f8f9fa',
+  lineStroke: '#0a0104',
+  /** Última fala (a promessa da Nixy) em destaque. */
+  shoutText: '#ffaa00',
+  narrationText: '#e2cfb4',
+  narrationStroke: '#000000',
+} as const;
+
 /** Clarões dos cortes secos da cinemática de fim do Capítulo 2 (derrota do Azazel). */
 export const CHAPTER2_ENDING_FX = {
   /** Quadro de impacto nos cortes com batida. */

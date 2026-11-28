@@ -7,6 +7,7 @@ import { CHAPTER2_END_FALLBACK, CHAPTER2_ENDING_FX, INPUT_HINT_THEME } from '../
 import { CHAPTER2_ENDING, type EndingTransition } from '../config/dialogues';
 import { getChapterInfo } from '../config/chapterCatalog';
 import { SkipButton } from '../ui/SkipButton';
+import { hasChapterIntro } from '../config/dialogues';
 import { InputHint } from '../ui/InputHint';
 
 interface DialogueStep {
@@ -1609,7 +1610,8 @@ export class Chapter1EndScene extends Phaser.Scene {
             this.cameras.main.once('camerafadeoutcomplete', () => {
               this.scene.stop('Chapter1EndScene');
               this.scene.stop('UIScene');
-              this.scene.start('GameScene', { mode: 'story', chapter: next.number });
+              if (hasChapterIntro(next.number)) this.scene.start('ChapterIntroScene', { chapter: next.number });
+              else this.scene.start('GameScene', { mode: 'story', chapter: next.number });
             });
             return;
           }

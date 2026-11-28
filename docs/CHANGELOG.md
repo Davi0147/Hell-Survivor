@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e novas funcionalidades deste projeto são documentadas neste arquivo.
 
+## [Não publicado] — Abertura do Capítulo 2
+
+#### Resumo para o Jogador
+- **Cena de abertura do Capítulo 2.** Começa no escuro com a Nixy falando; as três imagens novas (ponte de pedras flutuantes, rosto e corpo inteiro) surgem devagar atrás das falas. No fim some a caixa de fala, aparece "CONTINUAR" e o narrador apresenta o Segundo Círculo na tela preta. Dá para pular a qualquer momento. Toca ao entrar no Capítulo 2 pelo menu ou pelo "Próximo Capítulo"; ao tentar de novo depois de morrer, não.
+
+#### Técnico
+- `ChapterIntroScene` genérica (dados em `CHAPTER_INTROS`/`hasChapterIntro` de `config/dialogues.ts`, cores em `CHAPTER_INTRO_THEME`). Capítulo novo com abertura = só acrescentar o roteiro e as imagens `IntroChapN_<n>.jpg`.
+- Imagens em `public/assets/scenes/chapter2/IntroChap2_1..3.jpg` (1280x714, ~100 KB cada, liberadas da memória ao sair da cena); originais 2000x1116 em `art-source/novos/capitulo2-abertura/`.
+- Teste `chapterIntro.test.ts` (roteiro começa no preto e usa as imagens em ordem).
+
 ## [Não publicado] — Estátua sem pedestal, música baixa nos diálogos e ajustes
 
 #### Resumo para o Jogador

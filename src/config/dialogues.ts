@@ -243,6 +243,53 @@ export const AZAZEL_INTRO_DIALOGUE: DialogueLine[] = [
   azazelSays('Vai se fuder!')
 ];
 
+export interface ChapterIntroLine {
+  /** Imagem ao fundo (`IntroChapN_<image>.jpg`); 0 = tela preta. */
+  image: number;
+  text: string;
+}
+
+export interface ChapterIntroScript {
+  /** Quantas imagens a abertura usa (carregadas só nessa cena). */
+  imageCount: number;
+  /** Falas da Nixy, na ordem. */
+  lines: ChapterIntroLine[];
+  /** Texto do narrador na tela preta, depois do "CONTINUAR". Cada item é um parágrafo. */
+  narration: string[];
+}
+
+/**
+ * Aberturas dos capítulos (a do Capítulo 1 é a IntroScene + corredor). Começa no preto com a
+ * Nixy falando, as imagens vão aparecendo, e no fim o narrador apresenta o círculo novo.
+ */
+export const CHAPTER_INTROS: Record<number, ChapterIntroScript> = {
+  2: {
+    imageCount: 3,
+    lines: [
+      { image: 0, text: 'O primeiro obstáculo foi superado.' },
+      { image: 0, text: 'Primeiro círculo... vencido.' },
+      { image: 0, text: 'Mas ainda tenho um longo caminho pela frente.' },
+      { image: 1, text: 'São dez andares, cada um com seus devidos responsáveis.' },
+      { image: 1, text: 'Os desafios não serão nada fáceis.' },
+      { image: 1, text: 'Assim como o caminho para chegar lá.' },
+      { image: 2, text: 'Mas não importa.' },
+      { image: 2, text: 'Não importa a barreira.' },
+      { image: 2, text: 'Não importa quem tente me impedir.' },
+      { image: 3, text: 'Eu vou passar por cima de cada um deles!' },
+    ],
+    narration: [
+      'Pedra por pedra, sobre um abismo de tempestade, Nixy cruzou a ponte que nenhum mapa do Inferno ousa mostrar. Escorregou. Quase caiu. Não olhou para baixo.',
+      'Do outro lado, o Segundo Círculo a esperava: um reino sem luz, onde almas apodrecem presas em cristal e todos se curvam diante de um único trono...',
+      '...o trono daquele que se proclama o novo deus.',
+    ],
+  },
+};
+
+/** O capítulo tem abertura própria (fora o Capítulo 1, que usa a IntroScene + corredor)? */
+export function hasChapterIntro(chapter: number): boolean {
+  return chapter > 1 && CHAPTER_INTROS[chapter] !== undefined;
+}
+
 /** Como a cena entra numa imagem nova da cinemática de fim de capítulo. */
 export type EndingTransition = 'fade' | 'cut' | 'cut-shake';
 

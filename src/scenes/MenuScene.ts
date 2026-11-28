@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SoundManager } from '../systems/SoundManager';
 import { isDevSandboxEnabled } from '../config/balance';
+import { hasChapterIntro } from '../config/dialogues';
 import { MetaProgressManager, BLESSINGS_CATALOG, BlessingId } from '../systems/MetaProgressManager';
 import { GamepadManager } from '../systems/GamepadManager';
 import { MODAL_THEME } from '../config/theme';
@@ -1241,8 +1242,10 @@ export class MenuScene extends Phaser.Scene {
     this.time.delayedCall(160, () => {
       SoundManager.getInstance().stopMusic();
       if (mode === 'story') {
-        // O Capítulo 1 começa pela cena de abertura; os outros direto na partida
-        if (chapter > 1) {
+        // O Capítulo 1 começa pela cena de abertura; os outros pela abertura própria (se tiverem)
+        if (hasChapterIntro(chapter)) {
+          this.scene.start('ChapterIntroScene', { chapter });
+        } else if (chapter > 1) {
           this.scene.start('GameScene', { mode: 'story', chapter });
         } else {
           this.scene.start('IntroScene');
