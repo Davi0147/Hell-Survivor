@@ -8,6 +8,7 @@ import { UIScene } from '../scenes/UIScene';
 import { UpgradeScene } from '../scenes/UpgradeScene';
 import { Chapter1EndScene } from '../scenes/Chapter1EndScene';
 import { ChapterIntroScene } from '../scenes/ChapterIntroScene';
+import { CrossingScene } from '../scenes/CrossingScene';
 
 import { GAME_HEIGHT, GAME_MIN_WIDTH } from './screenFit';
 export { GAME_HEIGHT, GAME_MIN_WIDTH, GAME_MAX_WIDTH, getGameWidthForScreen } from './screenFit';
@@ -39,7 +40,7 @@ export function createGameConfig(width: number = GAME_MIN_WIDTH, useCanvas: bool
       gamepad: true
     },
     backgroundColor: '#0d0b0e',
-    scene: [BootScene, MenuScene, IntroScene, PrologueScene, GameScene, UIScene, UpgradeScene, Chapter1EndScene, ChapterIntroScene]
+    scene: [BootScene, MenuScene, IntroScene, PrologueScene, GameScene, UIScene, UpgradeScene, Chapter1EndScene, ChapterIntroScene, CrossingScene]
   };
 }
 

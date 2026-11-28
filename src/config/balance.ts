@@ -90,6 +90,30 @@ export const CAMERA_BALANCE = {
 } as const;
 
 /**
+ * Travessia das pedras flutuantes (CrossingScene, abertura do Capítulo 2). Um marcador corre
+ * de um lado para o outro numa barra; apertar com ele dentro da faixa = pulo certo. Errou: ela
+ * cai na beirada da próxima pedra e o jogador aperta rápido para ela subir. Não tem derrota.
+ * A faixa estreita e o marcador acelera da primeira para a última pedra.
+ */
+export const CROSSING_BALANCE = {
+  /** Quantos pulos até o outro lado. */
+  jumps: 8,
+  /** Largura da faixa certa (fração da barra), da primeira à última pedra. */
+  zoneWidth: { first: 0.3, last: 0.14 },
+  /** Ida e volta do marcador (ms), da primeira à última pedra. */
+  meterPeriodMs: { first: 1700, last: 950 },
+  /** Quanto cada aperto enche a barra de escalada, e quanto ela esvazia por segundo. */
+  mashGainPerPress: 0.12,
+  mashDecayPerSec: 0.3,
+  /** Duração do pulo certo, do pulo curto (que acaba pendurada) e da subida. */
+  jumpMs: 620,
+  shortJumpMs: 520,
+  climbMs: 420,
+  /** Espera depois de pousar antes de liberar o próximo pulo. */
+  landPauseMs: 260,
+} as const;
+
+/**
  * Prólogo do Capítulo I (PrologueScene): o corredor do escritório, uma sala por imagem. A sala
  * é ampliada para cobrir a tela (escala `s`, ver prologueLogic.roomScale), e a Nixy e a
  * velocidade dela seguem a mesma escala, para ficarem do tamanho certo perto das portas.

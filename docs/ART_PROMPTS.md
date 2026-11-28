@@ -2303,3 +2303,18 @@ One art pixel = 4 screen pixels, top-down 3/4 view, light from the upper-left, s
 contact shadow, hard 1-pixel dark outline (#0c0606), muted warm dark stone, crisp pixels,
 no anti-aliasing, no blur, no gradients.
 ```
+
+## 30. Travessia das pedras (minigame da abertura do Capítulo 2)
+
+Gerados em 2026-11-28 pela API do PixelLab. Brutos em `art-source/novos/capitulo2-travessia/brutos/`; os do jogo em `public/assets/sprites/crossing/` (pontos de apoio dos pés e das mãos em `src/scenes/CrossingScene.ts`, constantes `NIXY` e `ROCKS`).
+
+**Custos medidos:** `/generate-image-v2` (Pro, 32 px, 64 variações) = **10 gerações por chamada** (e o `px.py` antigo não salvava as imagens: use `scripts/pixellab/px_save.py`). `/create-image-pixen` e `/edit-image-pixen` = 1 geração cada. Total desta leva: 20 (sobraram 10 de 40).
+
+**Nixy chibi** (`/create-image-pixen`, 48x48, `view` side, `direction` east, contorno preto, `detail` medium, seed 21). Em 32 px saiu borrada; 48 px ficou boa:
+`cute chibi platformer game sprite of a small demon girl, full body standing still, side view facing right. Clean simple retro pixel art, crisp readable shapes, like Celeste or Shovel Knight, 2-head-tall chibi proportions. Purple hair down to the shoulders with one curled antenna strand on top, two small white horns, a white mask face with black X eyes and a jagged grin, black bodysuit, short purple cape behind her back, white gloves, black boots, thin purple devil tail with an arrow tip. Bold dark outline, flat colors, transparent background`
+
+**Outras poses** (`/edit-image-pixen` sobre a parada, 48x48): pulo (seed 5) `same character jumping forward to the right: knees tucked up, both arms raised up and forward, hair and cape flowing upward behind her, tail curled. Keep the same design, colors and size` (veio com uma sombra solta embaixo, apagada por código); pendurada (seed 17) `same girl, same size, now hanging by her hands: both arms raised straight up above her head, white gloved hands at the very top of the image as if gripping an invisible ledge, her body dangling below, feet hanging down and slightly swinging, struggling face. Character only, no wall, no rock, no ledge, no background, nothing else drawn` (sem o "no wall" veio com uma parede e ela pequena). A segunda pose de respirar veio com defeito (braço solto); o jogo faz a respiração encolhendo a parada 1 px.
+
+**Pedras** (`/create-image-pixen`, 64x48, side, seeds 4 e 9): `a single floating rock platform for a 2D platformer, side view. Flat walkable top covered in dark green moss, heavy dark slate grey stone body with cracks, the bottom narrows into jagged hanging rocky points with a few small pebbles crumbling off. Dark moody palette: charcoal grey, deep blue-grey, mossy dark green, subtle cold teal rim light on the top edge. Retro pixel art, chunky readable shapes, transparent background`
+
+**Fundo:** por enquanto usa a imagem 2 da abertura (`IntroChap2_2.jpg`). Fundo próprio: gerar fora (prompt passado ao dono no chat) e trocar `BACKGROUND.file` em `CrossingScene.ts`.

@@ -30,6 +30,8 @@ export type MusicState =
   | 'AZAZEL_MID'
   | 'AZAZEL_FIGHT'
   | 'VICTORY_SCENE'
+  | 'CH2_OPENING'
+  | 'CH2_CROSSING'
   | 'SILENCE';
 
 export interface MusicTrackConfig {
@@ -58,8 +60,19 @@ export const ALL_BGM_KEYS: readonly string[] = [
   'bgm-azazel-fight',
   'bgm-battle-ch2',
   'bgm-battle-ch3',
-  'bgm-boss-shylph'
+  'bgm-boss-shylph',
+  'bgm-ch2-opening',
+  'bgm-ch2-crossing'
 ] as const;
+
+/**
+ * Trilhas da abertura do Capítulo 2: carregadas só quando a abertura começa (não pesam no
+ * carregamento inicial do jogo). Arquivo em public/.
+ */
+export const LAZY_BGM_FILES: Readonly<Record<string, string>> = {
+  'bgm-ch2-opening': 'assets/audio/chapter2-intro.mp3',
+  'bgm-ch2-crossing': 'assets/audio/chapter2-crossing.mp3',
+};
 
 /**
  * Durante um diálogo a música de fundo baixa para esta fração (pedido do dono em 2026-11-28),
@@ -192,6 +205,25 @@ export const MUSIC_CONFIGS: Readonly<Record<MusicState, MusicTrackConfig>> = {
     // Inconsistência no código legado em setMusicVolume linha 78:
     // Teto de 0.07 em vez de 0.06
     calculateLegacySetVolume: (baseVolume: number) => clampVolume(baseVolume * 0.45, 0.02, 0.07)
+  },
+  CH2_OPENING: {
+    state: 'CH2_OPENING',
+    // "The Hollow Horizon" (cena da abertura do Capítulo 2). Medida -14,3 dB, 3 dB mais alta
+    // que as hordas (-17,3): 0,6 deixa um pouco abaixo delas, por baixo das falas.
+    trackKey: 'bgm-ch2-opening',
+    defaultFadeInMs: 3000,
+    loop: true,
+    calculateVolume: (baseVolume: number) => baseVolume * 0.6,
+    calculateLegacySetVolume: (baseVolume: number) => baseVolume * 0.6
+  },
+  CH2_CROSSING: {
+    state: 'CH2_CROSSING',
+    // "The Last Vigil" (travessia das pedras). Também -14,3 dB: 0,7 = mesma altura das hordas
+    trackKey: 'bgm-ch2-crossing',
+    defaultFadeInMs: 1500,
+    loop: true,
+    calculateVolume: (baseVolume: number) => baseVolume * 0.7,
+    calculateLegacySetVolume: (baseVolume: number) => baseVolume * 0.7
   },
   SILENCE: {
     state: 'SILENCE',

@@ -204,6 +204,15 @@ export class SoundManager {
     MusicDirector.getInstance().setMusicState('VICTORY_SCENE', 'SoundManager.playSpookyMusic', { fadeInMs });
   }
 
+  /** Abertura do Capítulo 2: "The Hollow Horizon" na cena e "The Last Vigil" na travessia. */
+  public playChapter2OpeningMusic(fadeInMs: number = 3000): void {
+    MusicDirector.getInstance().setMusicState('CH2_OPENING', 'SoundManager.playChapter2OpeningMusic', { fadeInMs });
+  }
+
+  public playChapter2CrossingMusic(fadeInMs: number = 1500): void {
+    MusicDirector.getInstance().setMusicState('CH2_CROSSING', 'SoundManager.playChapter2CrossingMusic', { fadeInMs });
+  }
+
   /**
    * Toca a Parte 1 da música de Azazel (intro.mp3) em loop e volume adequado durante o diálogo
    */

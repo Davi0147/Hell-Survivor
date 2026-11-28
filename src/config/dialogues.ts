@@ -1,4 +1,5 @@
 import type { DialogueLine } from '../systems/DialogueSystem';
+import type { MusicState } from './musicConfig';
 
 /**
  * Roteiro do jogo: todas as falas de diálogo do Modo História.
@@ -256,6 +257,10 @@ export interface ChapterIntroScript {
   lines: ChapterIntroLine[];
   /** Texto do narrador na tela preta, depois do "CONTINUAR". Cada item é um parágrafo. */
   narration: string[];
+  /** Música das falas (a da travessia continua tocando na narração). */
+  music?: MusicState;
+  /** Entre as falas e a narração, a travessia das pedras (CrossingScene). */
+  crossing?: boolean;
 }
 
 /**
@@ -265,6 +270,8 @@ export interface ChapterIntroScript {
 export const CHAPTER_INTROS: Record<number, ChapterIntroScript> = {
   2: {
     imageCount: 3,
+    music: 'CH2_OPENING',
+    crossing: true,
     lines: [
       { image: 0, text: 'O primeiro obstáculo foi superado.' },
       { image: 0, text: 'Primeiro círculo... vencido.' },

@@ -4,6 +4,7 @@ import {
   getMusicConfig,
   MUSIC_CONFIGS,
   ALL_BGM_KEYS,
+  LAZY_BGM_FILES,
   battleMusicState,
   dialogueDuckFor,
   type MusicState
@@ -28,7 +29,7 @@ describe('Music Configuration (musicConfig.ts)', () => {
   });
 
   describe('Track Keys Catalog', () => {
-    it('contains all 11 audio keys used across the game', () => {
+    it('contains all 13 audio keys used across the game', () => {
       expect(ALL_BGM_KEYS).toEqual([
         'bgm-menu',
         'bgm-battle',
@@ -40,8 +41,17 @@ describe('Music Configuration (musicConfig.ts)', () => {
         'bgm-azazel-fight',
         'bgm-battle-ch2',
         'bgm-battle-ch3',
-        'bgm-boss-shylph'
+        'bgm-boss-shylph',
+        'bgm-ch2-opening',
+        'bgm-ch2-crossing'
       ]);
+    });
+
+    it('lazy tracks (Chapter 2 opening) have a file and a state', () => {
+      for (const key of Object.keys(LAZY_BGM_FILES)) {
+        expect(ALL_BGM_KEYS).toContain(key);
+        expect(Object.values(MUSIC_CONFIGS).some((c) => c.trackKey === key)).toBe(true);
+      }
     });
 
     it('every state track is in the stop-all list', () => {

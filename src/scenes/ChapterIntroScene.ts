@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { SoundManager } from '../systems/SoundManager';
+import { MusicDirector } from '../systems/MusicDirector';
+import { LAZY_BGM_FILES } from '../config/musicConfig';
 import { GamepadManager } from '../systems/GamepadManager';
 import { CHAPTER_INTROS, type ChapterIntroScript } from '../config/dialogues';
 import { CHAPTER_INTRO_THEME as T, INPUT_HINT_THEME } from '../config/theme';
@@ -26,6 +28,8 @@ type Phase = 'busy' | 'line' | 'continue' | 'narration' | 'leaving';
 
 export interface ChapterIntroData {
   chapter: number;
+  /** 'narration': volta da travessia das pedras direto para a narração no preto. */
+  part?: 'lines' | 'narration';
 }
 
 export function introImageKey(chapter: number, n: number): string {
@@ -39,6 +43,7 @@ export function introImageKey(chapter: number, n: number): string {
  */
 export class ChapterIntroScene extends Phaser.Scene {
   private chapter = 2;
+  private narrationOnly = false;
   private script!: ChapterIntroScript;
   private phase: Phase = 'busy';
   private lineIndex = -1;
@@ -65,6 +70,7 @@ export class ChapterIntroScene extends Phaser.Scene {
 
   init(data: ChapterIntroData): void {
     this.chapter = data?.chapter ?? 2;
+    this.narrationOnly = data?.part === 'narration';
     this.script = CHAPTER_INTROS[this.chapter] ?? { imageCount: 0, lines: [], narration: [] };
     this.phase = 'busy';
     this.lineIndex = -1;
@@ -79,6 +85,11 @@ export class ChapterIntroScene extends Phaser.Scene {
   }
 
   preload(): void {
+    // Trilhas da abertura: só agora (não pesam no carregamento inicial do jogo)
+    for (const [key, file] of Object.entries(LAZY_BGM_FILES)) {
+      if (!this.cache.audio.exists(key)) this.load.audio(key, file);
+    }
+    if (this.narrationOnly) return;
     for (let i = 1; i <= this.script.imageCount; i++) {
       const key = introImageKey(this.chapter, i);
       if (!this.textures.exists(key)) this.load.image(key, `assets/scenes/chapter${this.chapter}/IntroChap${this.chapter}_${i}.jpg`);
@@ -89,8 +100,11 @@ export class ChapterIntroScene extends Phaser.Scene {
     const { width, height } = this.scale;
     this.cameras.main.setBackgroundColor(T.black);
     SoundManager.getInstance().setScene(this);
-    SoundManager.getInstance().stopMusic();
-    SoundManager.getInstance().playSpookyMusic(3000);
+    // Na volta da travessia, a música dela continua tocando por baixo da narração
+    if (!this.narrationOnly) {
+      if (this.script.music) MusicDirector.getInstance().setMusicState(this.script.music, 'ChapterIntroScene falas');
+      else SoundManager.getInstance().playSpookyMusic(3000);
+    }
 
     // Duas camadas de fundo para trocar de imagem com fade (começam invisíveis: tela preta)
     this.bgA = this.add.image(width / 2, height / 2, '__DEFAULT').setAlpha(0).setDepth(0);
@@ -126,7 +140,8 @@ export class ChapterIntroScene extends Phaser.Scene {
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
 
-    this.time.delayedCall(OPENING_DARK_MS, () => this.nextLine());
+    if (this.narrationOnly) this.startNarration();
+    else this.time.delayedCall(OPENING_DARK_MS, () => this.nextLine());
   }
 
   update(): void {
@@ -217,16 +232,29 @@ export class ChapterIntroScene extends Phaser.Scene {
     this.continueHint.container.setVisible(true);
   }
 
+  /** Depois das falas: a travessia das pedras, que volta aqui para a narração. */
+  private goToCrossing(): void {
+    this.phase = 'leaving';
+    this.continueHint.container.setVisible(false);
+    this.skipButton.setVisible(false);
+    SoundManager.getInstance().playMenuClick();
+    this.cameras.main.fadeOut(BLACK_FADE_MS, 0, 0, 0);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.scene.start('CrossingScene', { chapter: this.chapter });
+    });
+  }
+
   private startNarration(): void {
     this.phase = 'busy';
     this.continueHint.container.setVisible(false);
-    SoundManager.getInstance().playMenuClick();
+    if (!this.narrationOnly) SoundManager.getInstance().playMenuClick();
     // A imagem some no preto e o narrador entra no centro
     const shown = [this.bgA, this.bgB].filter((img) => img.alpha > 0);
     this.tweens.add({
-      targets: shown,
+      // Vindo da travessia a tela já está preta: só uma pausa curta antes do texto
+      targets: shown.length > 0 ? shown : { v: 0 },
       alpha: 0,
-      duration: BLACK_FADE_MS * 1.6,
+      duration: shown.length > 0 ? BLACK_FADE_MS * 1.6 : BLACK_FADE_MS,
       ease: 'Sine.easeIn',
       onComplete: () => {
         this.phase = 'narration';
@@ -301,6 +329,7 @@ export class ChapterIntroScene extends Phaser.Scene {
       this.endNarration();
     } else if (this.phase === 'continue') {
       if (this.narrationShown) this.leave();
+      else if (this.script.crossing) this.goToCrossing();
       else this.startNarration();
     }
   }

@@ -298,6 +298,22 @@ export const CHAPTER_INTRO_THEME = {
   narrationStroke: '#000000',
 } as const;
 
+/** Travessia das pedras (CrossingScene): barra do pulo e barra de escalada, sem placa de fundo. */
+export const CROSSING_THEME = {
+  /** Escurece o fundo para a Nixy e as pedras se destacarem. */
+  shade: 0x000000,
+  shadeAlpha: 0.28,
+  barEdge: 0xffffff,
+  barTrack: 0x1a0f24,
+  barTrackAlpha: 0.55,
+  zone: 0x7cf0c4,
+  zoneAlpha: 0.85,
+  zoneHit: 0xffd166,
+  cursor: 0xffffff,
+  gripFill: 0xc77dff,
+  missFlash: 0xff3355,
+} as const;
+
 /** Clarões dos cortes secos da cinemática de fim do Capítulo 2 (derrota do Azazel). */
 export const CHAPTER2_ENDING_FX = {
   /** Quadro de impacto nos cortes com batida. */

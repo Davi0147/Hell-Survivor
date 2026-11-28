@@ -2,6 +2,19 @@
 
 Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e novas funcionalidades deste projeto são documentadas neste arquivo.
 
+## [Não publicado] — Travessia das pedras e músicas da abertura do Capítulo 2
+
+#### Resumo para o Jogador
+- **Minigame novo: a travessia das pedras flutuantes.** Depois da cena da Nixy, você ajuda ela a pular de pedra em pedra: um marcador corre numa barra e é preciso apertar com ele dentro da faixa verde. Errou? Ela cai e se segura na beirada, e você aperta rápido para ela subir. São 8 pulos, cada vez mais difíceis (faixa menor, marcador mais rápido). Funciona com toque, teclado (Espaço/Enter/clique) e controle (A). Dá para pular.
+- **Músicas novas:** "The Hollow Horizon" na cena e "The Last Vigil" no minigame (continua na narração).
+- **Imagens da cena na ordem certa:** corpo inteiro → pedras flutuantes → rosto.
+
+#### Técnico
+- `CrossingScene` + `systems/crossingLogic.ts` (marcador, faixa, escalada, posição das pedras; testes em `crossingLogic.test.ts`). Números em `CROSSING_BALANCE`, cores em `CROSSING_THEME`.
+- `ChapterIntroScene`: `music`/`crossing` no roteiro e `part: 'narration'` para voltar da travessia direto à narração.
+- Estados de música `CH2_OPENING`/`CH2_CROSSING`; trilhas (128 kbps, ~1,9 MB cada) carregadas só na abertura (`LAZY_BGM_FILES`), não no carregamento inicial.
+- Sprites chibi e pedras gerados no PixelLab (`docs/ART_PROMPTS.md` §30); `scripts/pixellab/px_save.py` salva as imagens geradas. Fundo do minigame provisório (imagem da cena).
+
 ## [Não publicado] — Abertura do Capítulo 2
 
 #### Resumo para o Jogador
