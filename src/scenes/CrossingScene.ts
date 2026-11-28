@@ -80,6 +80,8 @@ export class CrossingScene extends Phaser.Scene {
   private cursor!: Phaser.GameObjects.Rectangle;
   private jumpHint!: InputHint;
   private climbHint!: InputHint;
+  /** Contador minimalista no topo (pedra atual / total e quantas faltam). */
+  private counter!: Phaser.GameObjects.Text;
   private blackout!: Phaser.GameObjects.Rectangle;
   private title?: Phaser.GameObjects.Image;
   private instructions?: Phaser.GameObjects.Container;
@@ -229,6 +231,26 @@ export class CrossingScene extends Phaser.Scene {
     this.tweens.add({ targets: this.climbHint.container, scale: 1.08, duration: 160, yoyo: true, repeat: -1 });
     this.hud.add([this.barGfx, this.cursor, this.jumpHint.container, this.climbHint.container]);
     this.hud.setVisible(false);
+
+    // Texto solto no topo, sem placa (fica atrás da tela preta da abertura e da queda)
+    this.counter = this.add
+      .text(width / 2, this.touch ? 56 : 36, '', {
+        fontFamily: PIXEL_FONT,
+        fontSize: this.touch ? '26px' : '17px',
+        color: T.text,
+        stroke: T.textStroke,
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(100)
+      .setAlpha(0.9);
+    this.updateCounter(false);
+  }
+
+  private updateCounter(pop: boolean): void {
+    this.counter.setText(TXT.counter(this.jumpIndex, B.jumps));
+    if (pop) this.tweens.add({ targets: this.counter, scale: 1.15, duration: 90, yoyo: true });
   }
 
   private setupInput(): void {
@@ -387,6 +409,7 @@ export class CrossingScene extends Phaser.Scene {
   /** Pousou: abaixa com o impacto, sobe um pouquinho e volta a respirar (pedido do dono). */
   private land(): void {
     this.jumpIndex++;
+    this.updateCounter(true);
     this.setPose('idle');
     SoundManager.getInstance().playGemCollect();
     const s = SCALE.nixy;

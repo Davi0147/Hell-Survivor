@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { CROSSING_BALANCE } from '../config/balance';
+import { CROSSING_TEXT } from '../config/dialogues';
 import { hangTimeLeft, hangTimedOut, isInZone, mashStep, meterPeriodMs, meterPosition, meterZone, rockOffset } from '../systems/crossingLogic';
 
 const R = CROSSING_BALANCE;
+
+describe('contador da travessia', () => {
+  it('mostra pedra atual / total e quantas faltam; no fim só o total', () => {
+    expect(CROSSING_TEXT.counter(0, 25)).toBe('0/25   FALTAM 25');
+    expect(CROSSING_TEXT.counter(7, 25)).toBe('7/25   FALTAM 18');
+    expect(CROSSING_TEXT.counter(25, 25)).toBe('25/25');
+  });
+});
 
 describe('travessia das pedras', () => {
   it('o marcador vai de 0 a 1 e volta', () => {

@@ -2,13 +2,15 @@
 
 Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e novas funcionalidades deste projeto são documentadas neste arquivo.
 
-## [Não publicado] — Travessia do Capítulo 2 mais longa
+## [Não publicado] — Travessia do Capítulo 2 mais longa, com contador
 
 #### Resumo para o Jogador
-- **A travessia das pedras ficou 50% maior:** agora são 12 pulos em vez de 8. A dificuldade sobe mais devagar ao longo do caminho e termina no mesmo ponto de antes.
+- **A travessia das pedras ficou bem maior:** agora são 25 pulos (eram 8). A dificuldade sobe mais devagar ao longo do caminho e termina no mesmo ponto de antes.
+- **Contador no topo da tela:** mostra em que pedra a Nixy está e quantas faltam (ex.: "7/25 FALTAM 18"), só o texto, sem placa de fundo.
 
 #### Técnico
-- `CROSSING_BALANCE.jumps`: 8 → 12 (pedras, câmera e rampa de dificuldade já seguem esse número).
+- `CROSSING_BALANCE.jumps`: 8 → 25 (pedras, câmera e rampa de dificuldade já seguem esse número).
+- Texto do contador em `CROSSING_TEXT.counter` (`dialogues.ts`), testado; atualiza com um pulinho a cada pouso.
 
 ## [Não publicado] — Morcego Coletor busca gemas longe
 

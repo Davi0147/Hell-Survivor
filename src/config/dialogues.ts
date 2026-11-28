@@ -309,6 +309,9 @@ export const CROSSING_TEXT = {
   fallTitle: 'A NIXY CAIU NO ABISMO...',
   retry: 'TENTAR DE NOVO',
   menu: 'VOLTAR AO MENU',
+  /** Contador no topo: pedras alcançadas / total e quantas faltam (só o total no fim). */
+  counter: (done: number, total: number): string =>
+    done >= total ? `${total}/${total}` : `${done}/${total}   FALTAM ${total - done}`,
 } as const;
 
 /** O capítulo tem abertura própria (fora o Capítulo 1, que usa a IntroScene + corredor)? */
