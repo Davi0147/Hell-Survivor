@@ -507,34 +507,45 @@ export class BossFightSystem {
   // ===========================================================================
 
   /**
-   * Altar da Shylph: na primeira vez toca a conversa (o jogo fica parado durante o diálogo) e ela
-   * aparece com um clarão quando a conversa acaba. Revanche (já morreu para ela): direto na luta.
+   * Altar da Shylph: ela surge sobre o altar com um clarão, parada e intocável, enquanto a
+   * conversa toca (a Nixy fala com ela, então ela precisa estar em cena). A luta começa quando
+   * a conversa acaba. Revanche (já morreu para ela): direto na luta.
    */
   private startShylphEncounter(): void {
     this.ctx.isBossFightActive = true;
     this.dissipateMinions();
     this.ctx.clearCombatSpeechBubbles();
     const deaths = this.ctx.gameMode === 'story' ? MetaProgressManager.getInstance().getDeathsToBoss('shylph') : 0;
-    const begin = (): void => {
-      SoundManager.getInstance().playShylphMusic(2200);
-      this.scene.cameras.main.flash(350, 255, 255, 255);
-      this.scene.cameras.main.shake(250, 0.02);
-      this.spawnShylph();
-    };
+    SoundManager.getInstance().playShylphMusic(2200);
+    this.scene.cameras.main.flash(350, 255, 255, 255);
+    this.scene.cameras.main.shake(250, 0.02);
     if (deaths > 0) {
-      begin();
+      this.spawnShylph();
       return;
     }
+    if (this.ctx.bossSummonAltar) this.facePlayerNorth();
     this.ctx.isPlayerMovementLocked = true;
     this.stopPlayer();
-    this.ctx.playDialogue(SHYLPH_INTRO_DIALOGUE, () => {
-      this.ctx.isPlayerMovementLocked = false;
-      begin();
+    this.spawnShylph(true);
+    this.scene.time.delayedCall(300, () => {
+      this.ctx.playDialogue(SHYLPH_INTRO_DIALOGUE, () => {
+        this.ctx.isPlayerMovementLocked = false;
+        const boss = this.ctx.shylphBoss;
+        if (!boss || !boss.active) {
+          this.spawnShylph();
+          return;
+        }
+        boss.startCombat();
+        this.startFightClock('shylph');
+      });
     });
   }
 
-  /** Coloca a Shylph em campo já lutando (o diálogo de entrada vem com o Capítulo 3). */
-  public spawnShylph(): void {
+  /**
+   * Coloca a Shylph em campo.
+   * @param isCinematicIntro nasce parada e intocável sobre o altar, aguardando o diálogo
+   */
+  public spawnShylph(isCinematicIntro = false): void {
     // No Modo de Teste ela nasce perto da heroína (o ponto de chefe do mapa pode estar longe)
     const pos = this.ctx.gameMode === 'sandbox'
       ? this.ctx.clampToArena(this.ctx.player.x + 220, this.ctx.player.y - 160)
@@ -542,10 +553,10 @@ export class BossFightSystem {
     const mercy = this.getMercy('shylph');
     const boss = new ShylphBoss(this.scene, pos.x, pos.y);
     this.ctx.enemiesGroup.add(boss);
-    boss.spawn(pos.x, pos.y, Math.round(SHYLPH_BOSS_BALANCE.hp * mercy.hpMultiplier));
+    boss.spawn(pos.x, pos.y, Math.round(SHYLPH_BOSS_BALANCE.hp * mercy.hpMultiplier), undefined, undefined, isCinematicIntro);
     boss.attackDamageMultiplier = mercy.damageMultiplier;
     this.ctx.shylphBoss = boss;
-    this.startFightClock('shylph');
+    if (!isCinematicIntro) this.startFightClock('shylph');
     if (mercy.stacks > 0) this.announceMercy('SHYLPH ESTÁ ENFRAQUECIDA');
 
     const logPhase = (label: string): void =>

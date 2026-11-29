@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e novas funcionalidades deste projeto são documentadas neste arquivo.
 
+## [Não publicado] — Shylph aparece no altar
+
+#### Resumo para o Jogador
+- **A Shylph agora surge em cima do altar antes da conversa**, parada, enquanto a Nixy fala com ela. Antes o altar ficava vazio e ela só aparecia depois do diálogo. A luta começa quando a conversa acaba (igual à Rosalin).
+
+#### Técnico
+- `BossFightSystem.startShylphEncounter` cria a Shylph em modo de apresentação (`spawnShylph(true)`, estado `INTRO`, intocável) e chama `startCombat()` no fim do diálogo; o relógio da luta só começa aí.
+
 ## [Não publicado] — Asas na esquiva
 
 #### Resumo para o Jogador
