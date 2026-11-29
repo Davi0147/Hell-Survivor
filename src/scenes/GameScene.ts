@@ -19,6 +19,7 @@ import { BaseWeapon } from '../entities/weapons/BaseWeapon';
 import { SoulGem, GemType } from '../entities/items/SoulGem';
 import { CorruptedSoulItem } from '../entities/items/CorruptedSoulItem';
 import { MetaProgressManager, isDashAllowed } from '../systems/MetaProgressManager';
+import { DashWingsFx } from '../systems/DashWingsFx';
 import { MapItem, MapItemType } from '../entities/items/MapItem';
 import { EvolutionAltar } from '../entities/items/EvolutionAltar';
 import type { BossSummonAltar } from '../entities/items/BossSummonAltar';
@@ -429,6 +430,8 @@ export class GameScene extends Phaser.Scene implements ISandboxContext, ICombatB
 
     // 3.35. Ritmo de combate e diretor de eventos (precisam do jogador e do grupo de inimigos)
     this.combatFeel = new CombatFeelSystem(this, this);
+    // Asas só durante a esquiva (a própria esquiva só existe depois do Capítulo 3)
+    new DashWingsFx(this, this.player);
     this.hordeEvents = new HordeEventSystem(this, this, this.enemySpawner);
     this.infernalFury = new InfernalFurySystem(this, this);
     this.enemyArrows = new EnemyArrowSystem(this, () => this.player);

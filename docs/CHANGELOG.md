@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e novas funcionalidades deste projeto são documentadas neste arquivo.
 
+## [Não publicado] — Asas na esquiva
+
+#### Resumo para o Jogador
+- **A Nixy abre asas de anjo ao usar a esquiva:** elas abrem de uma vez, jogam para trás do movimento (indo para os lados) e somem quando a esquiva acaba. De costas, as asas ficam por cima do corpo.
+
+#### Técnico
+- Arte da folha 4 do dono (asa aberta de frente e de costas, e a de lado jogada para trás), recortada em `public/assets/sprites/nixy/Wings/`; as 4 folhas originais em `art-source/novos/asas-nixy/`.
+- `DashWingsFx` (uma imagem reaproveitada, ouve `player-dashed`) e regras puras em `dashWings.ts`, testadas.
+
 ## [Não publicado] — Fim do Capítulo 3 e esquiva desbloqueável
 
 #### Resumo para o Jogador

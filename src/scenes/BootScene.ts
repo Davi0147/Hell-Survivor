@@ -1,4 +1,5 @@
 import { ensurePlaceholderItemTextures } from '../systems/PlaceholderItemTextures';
+import { DASH_WING_TEXTURES } from '../systems/dashWings';
 import { GAME_ICON_KEYS, GAME_ICON_FOLDERS } from '../config/iconKeys';
 import { DECOR_FILES } from '../config/sceneryCatalog';
 import Phaser from 'phaser';
@@ -272,6 +273,11 @@ export class BootScene extends Phaser.Scene {
         `nixy-idle-${dir}`,
         `assets/sprites/nixy/Idle/rotations/${dir}.png?t=${cacheBuster}`
       );
+    }
+
+    // 1.1. Asas da esquiva (aparecem só durante a esquiva; ver DashWingsFx)
+    for (const key of DASH_WING_TEXTURES) {
+      this.load.image(key, `assets/sprites/nixy/Wings/${key}.png?t=${cacheBuster}`);
     }
 
     // 2. Carregar sprites de Corrida (8 direções x 8 frames)
