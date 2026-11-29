@@ -286,6 +286,14 @@ describe('MetaProgressManager (Lógica Pura de Meta-Progressão e Economia)', ()
       expect(saved.chapters['1']).toEqual({ completed: true, bestTimeSec: 650 });
     });
 
+    it('só a primeira vitória conta como primeira; vencer o Capítulo 3 libera a esquiva', async () => {
+      const manager = await getFreshManager();
+      expect(manager.isDashUnlocked()).toBe(false);
+      expect(manager.recordChapterCompleted(3, 500).firstClear).toBe(true);
+      expect(manager.recordChapterCompleted(3, 450).firstClear).toBe(false);
+      expect(manager.isDashUnlocked()).toBe(true);
+    });
+
     it('sanitiza valores corrompidos (NaN, negativos, tipos inválidos) revertendo para zero', async () => {
       const corruptedSave = {
         saveVersion: 1,

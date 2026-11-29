@@ -18,7 +18,7 @@ import { SoulBoltProjectile } from '../entities/weapons/SoulBoltProjectile';
 import { BaseWeapon } from '../entities/weapons/BaseWeapon';
 import { SoulGem, GemType } from '../entities/items/SoulGem';
 import { CorruptedSoulItem } from '../entities/items/CorruptedSoulItem';
-import { MetaProgressManager } from '../systems/MetaProgressManager';
+import { MetaProgressManager, isDashAllowed } from '../systems/MetaProgressManager';
 import { MapItem, MapItemType } from '../entities/items/MapItem';
 import { EvolutionAltar } from '../entities/items/EvolutionAltar';
 import type { BossSummonAltar } from '../entities/items/BossSummonAltar';
@@ -383,6 +383,7 @@ export class GameScene extends Phaser.Scene implements ISandboxContext, ICombatB
 
     // 2. Instanciação da Nixy na posição de spawn do mapa
     this.player = new Nixy(this, spawnX, spawnY);
+    this.player.dashUnlocked = isDashAllowed(this.gameMode, MetaProgressManager.getInstance().isDashUnlocked());
     // Acima de todo chefe e minichefe (Lyn 21, Rosalin/Azazel/clones 22): o sprite de um
     // chefe nunca cobre a heroína. Projéteis (25+) e raios (28) continuam por cima dela.
     this.player.setDepth(23);

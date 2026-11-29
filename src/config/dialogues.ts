@@ -351,6 +351,84 @@ export const CHAPTER2_ENDING: EndingLine[] = [
 ];
 
 /**
+ * Derrota da Shylph (fim do Capítulo 3). Roteiro do dono (2026-11-29). Imagens em
+ * `assets/scenes/chapter3/EndChap3_N.jpg`. Além das falas, a cena tem momentos sem texto:
+ * fotos passando sozinhas, o impacto da imagem 12, o núcleo ganho e a animação final.
+ */
+export type Chapter3EndingBeat =
+  | {
+      kind: 'line';
+      image: number;
+      speaker: 'nixy' | 'shylph' | 'narrator';
+      text: string;
+      enter?: EndingTransition;
+      autoAdvanceMs?: number;
+      /** Zoom rápido com tremida no começo da fala ("Vai doer MUITO!"). */
+      fx?: 'zoom-shake';
+    }
+  /** Fotos que passam devagar e sozinhas, sem caixa de fala. */
+  | { kind: 'slideshow'; images: number[]; holdMs: number }
+  /** Corte seco com estrondo e a tela tremendo por `shakeMs`. */
+  | { kind: 'impact'; image: number; shakeMs: number }
+  /** Entra a imagem, e depois de `revealDelayMs` o item ganho aparece por cima, com "continuar". */
+  | { kind: 'item'; image: number; revealDelayMs: number }
+  /** Quadros seguidos como uma animação curta, sem caixa de fala. */
+  | { kind: 'animation'; images: number[]; frameMs: number };
+
+const ch3 = (image: number, speaker: 'nixy' | 'shylph', text: string, extra: Partial<Extract<Chapter3EndingBeat, { kind: 'line' }>> = {}): Chapter3EndingBeat =>
+  ({ kind: 'line', image, speaker, text, ...extra });
+
+export const CHAPTER3_ENDING_IMAGES = 19;
+
+export const CHAPTER3_ENDING: Chapter3EndingBeat[] = [
+  ch3(1, 'shylph', 'Isso... isso não é possível...'),
+  ch3(1, 'shylph', 'Como?...'),
+  ch3(2, 'shylph', 'Eu...', { enter: 'fade' }),
+  ch3(2, 'shylph', 'Eu, não entendo...'),
+  ch3(3, 'shylph', '...', { enter: 'fade' }),
+  ch3(3, 'shylph', '... ...'),
+  ch3(3, 'shylph', '... ... ...'),
+  { kind: 'slideshow', images: [4, 5, 6], holdMs: 2600 },
+  ch3(6, 'shylph', 'Então é isso... heh...'),
+  ch3(6, 'shylph', 'Foi bom enquanto durou... Talvez agora eu possa finalmente...'),
+  ch3(7, 'shylph', 'Descansar... um pouco...', { enter: 'fade' }),
+  ch3(7, 'shylph', '...'),
+  ch3(7, 'shylph', '... ...'),
+  ch3(7, 'nixy', 'Já acabou o monólogo?...'),
+  ch3(8, 'nixy', 'Você tem algo que eu quero.', { enter: 'cut' }),
+  ch3(8, 'nixy', 'Se já acabou, com licença que eu vou pegar.'),
+  ch3(9, 'nixy', 'Agora vira as costas e não se mexe.', { enter: 'cut' }),
+  ch3(9, 'nixy', 'Isso vai doer um pouco...'),
+  ch3(9, 'nixy', 'Não...'),
+  ch3(9, 'nixy', 'Vai doer MUITO!', { fx: 'zoom-shake' }),
+  ch3(10, 'shylph', 'P-pera aí, do que você está falando?', { enter: 'cut' }),
+  ch3(10, 'shylph', 'V-você já me venceu! Pode passar!'),
+  ch3(10, 'shylph', 'Ei ei ei, pode ir, haha, eu me rendo!'),
+  ch3(10, 'shylph', 'Ei! Que cara é essa?!'),
+  ch3(11, 'shylph', 'O QUE É ISSO!', { enter: 'cut-shake' }),
+  ch3(11, 'shylph', 'O QUE VOCÊ ESTÁ FAZENDO?!'),
+  ch3(11, 'shylph', 'Par--', { autoAdvanceMs: 120 }),
+  { kind: 'impact', image: 12, shakeMs: 5000 },
+  { kind: 'item', image: 13, revealDelayMs: 2000 },
+  // O dono não pôs fala na imagem 14 (Nixy de pé com o núcleo); ela comenta o núcleo nela.
+  ch3(14, 'nixy', 'O núcleo de um serafim, a condensação de sua alma e fonte de seu poder...', { enter: 'fade' }),
+  ch3(14, 'nixy', 'Provavelmente vai ser muito útil para chegar no próximo círculo.'),
+  { kind: 'animation', images: [15, 16, 17, 18, 19], frameMs: 650 },
+];
+
+/** Item ganho no fim do Capítulo 3 e o aviso de que a esquiva foi liberada. */
+export const CHAPTER3_REWARD_TEXT = {
+  itemLabel: 'ITEM OBTIDO',
+  itemName: 'NÚCLEO DE SERAFIM',
+  continue: 'CONTINUAR ▶',
+  unlockTitle: 'ESQUIVA DESBLOQUEADA',
+  unlockBody: 'O núcleo da serafim deu asas à Nixy. Faça uma arrancada rápida: durante a esquiva nenhum golpe te acerta. Gasta fôlego.',
+  unlockModes: 'Vale no Modo História (inclusive repetindo capítulos) e no Modo Infinito.',
+  unlockHow: 'ESQUIVAR',
+  unlockConfirm: 'ENTENDI',
+} as const;
+
+/**
  * Retorna falas de ressurreição da Nixy com o ódio escalando progressivamente a cada morte no Modo História
  */
 export function getStoryRevivalDialogue(deathCount: number): DialogueLine[] {

@@ -126,7 +126,7 @@ const sound = {
 vi.mock('../systems/SoundManager', () => ({ SoundManager: { getInstance: () => sound } }));
 vi.mock('../systems/DebugSessionLogger', () => ({ DebugSessionLogger: { getInstance: () => ({ log: vi.fn() }) } }));
 
-const meta = { getDeathsToBoss: vi.fn(() => 0), collectRunSoul: vi.fn(), recordChapterCompleted: vi.fn(() => ({ newRecord: true })) };
+const meta = { getDeathsToBoss: vi.fn(() => 0), collectRunSoul: vi.fn(), recordChapterCompleted: vi.fn(() => ({ newRecord: true, firstClear: true })) };
 vi.mock('../systems/MetaProgressManager', () => ({ MetaProgressManager: { getInstance: () => meta } }));
 vi.mock('../config/mapData', () => ({ MapStorageManager: { getActiveMap: () => ({}) } }));
 vi.mock('../config/dialogues', () => ({

@@ -335,6 +335,30 @@ export const CHAPTER2_ENDING_FX = {
   finaleFlashAlpha: 0.85,
 } as const;
 
+/** Fim do Capítulo 3 (derrota da Shylph): caixa de fala dela, impacto, item ganho e aviso da esquiva. */
+export const CHAPTER3_ENDING_THEME = {
+  shylphBox: 0x1c0a12,
+  shylphAccent: 0xf4f1ff,
+  shylphPlate: 0x7a1020,
+  shylphText: '#fde2e4',
+  /** Clarão vermelho quando a imagem 12 entra. */
+  impactFlash: 0xff1a1a,
+  impactFlashAlpha: 0.8,
+  /** Brilho atrás do núcleo da serafim. */
+  itemGlow: 0xd7f3ff,
+  itemLabel: '#f3d17a',
+  itemName: '#e8f7ff',
+  itemNameGlow: '#ff2a55',
+  /** Escurece a imagem atrás do item e do aviso. */
+  dim: 0x000000,
+  dimAlpha: 0.55,
+  unlockTitle: '#ffd60a',
+  unlockBody: '#f8f9fa',
+  unlockModes: '#e9d5ff',
+  unlockHow: '#e0aaff',
+  unlockConfirm: '#ffd60a',
+} as const;
+
 /** Controles de toque (celular): contorno dos botões e transparência do analógico. */
 export const TOUCH_THEME = {
   ring: 0xffffff,

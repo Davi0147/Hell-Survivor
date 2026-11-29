@@ -755,13 +755,15 @@ export class DevSandboxPanel {
       }
     );
 
-    // Linha 4: Cenas Finais (Cap 1 | Cap 2)
+    // Linha 4: Cenas Finais (Cap 1 | Cap 2 | Cap 3)
+    const endSceneBtnW = Math.floor((colW - 16) / 3);
+    const endPurple = { bg: 0x2e1065, border: 0xa855f7, text: '#f3e8ff' };
     this.createActionButton(
       col2X,
       y + 158,
-      halfBtnW,
+      endSceneBtnW,
       36,
-      'CENA FINAL CAP. 1 (ROSALIN)',
+      'FINAL CAP. 1',
       0x4a044e,
       0xf472b6,
       '#fdf2f8',
@@ -776,20 +778,41 @@ export class DevSandboxPanel {
     );
 
     this.createActionButton(
-      col2X + halfBtnW + 8,
+      col2X + endSceneBtnW + 8,
       y + 158,
-      halfBtnW,
+      endSceneBtnW,
       36,
-      'CENA FINAL CAP. 2 (AZAZEL)',
-      0x2e1065,
-      0xa855f7,
-      '#f3e8ff',
+      'FINAL CAP. 2',
+      endPurple.bg,
+      endPurple.border,
+      endPurple.text,
       () => {
         this.togglePanel(false);
         gs.scene.stop('UIScene');
         gs.scene.start('Chapter1EndScene', {
           chapter: 2,
           runStats: { kills: 620, level: 18, timeSec: 410, soulsEarned: 150 }
+        });
+      }
+    );
+
+    // Cap. 3 sempre como primeira vitória, para ver o aviso da esquiva (não grava nada)
+    this.createActionButton(
+      col2X + (endSceneBtnW + 8) * 2,
+      y + 158,
+      endSceneBtnW,
+      36,
+      'FINAL CAP. 3',
+      endPurple.bg,
+      endPurple.border,
+      endPurple.text,
+      () => {
+        this.togglePanel(false);
+        gs.scene.stop('UIScene');
+        gs.scene.start('Chapter1EndScene', {
+          chapter: 3,
+          firstClear: true,
+          runStats: { kills: 700, level: 20, timeSec: 450, soulsEarned: 180 }
         });
       }
     );

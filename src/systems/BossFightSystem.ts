@@ -345,8 +345,9 @@ export class BossFightSystem {
   /** Modo História: encerra o capítulo e vai para a cena de desfecho. */
   private completeChapter(chapter: number, souls: { min: number; max: number }): void {
     MetaProgressManager.getInstance().collectRunSoul(Phaser.Math.Between(souls.min, souls.max));
-    // Libera o próximo capítulo e guarda o melhor tempo (tela de escolha de capítulo)
-    MetaProgressManager.getInstance().recordChapterCompleted(chapter, Math.floor(this.ctx.survivalTimeMs / 1000));
+    // Libera o próximo capítulo e guarda o melhor tempo (tela de escolha de capítulo).
+    // Primeira vitória: o desfecho do Capítulo 3 avisa que a esquiva abriu só nessa vez.
+    const { firstClear } = MetaProgressManager.getInstance().recordChapterCompleted(chapter, Math.floor(this.ctx.survivalTimeMs / 1000));
 
     this.ctx.isChapterCompleted = true;
     this.ctx.clearCombatSpeechBubbles();
@@ -369,7 +370,7 @@ export class BossFightSystem {
         // Banca as almas aqui: ao trocar de cena a GameScene zera o contador da partida,
         // e a cena de desfecho mostrava "ALMAS PEGAS: +0"
         const soulsEarned = MetaProgressManager.getInstance().finalizeRunSouls();
-        this.scene.scene.start('Chapter1EndScene', { runStats: { ...runStats, soulsEarned }, chapter });
+        this.scene.scene.start('Chapter1EndScene', { runStats: { ...runStats, soulsEarned }, chapter, firstClear });
       });
     });
   }

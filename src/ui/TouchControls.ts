@@ -462,6 +462,14 @@ export class TouchControls {
     this.sprintBtnX = this.dashBtnX = this.ultBtnX = this.pauseBtnX = -10000;
   }
 
+  /** Esquiva ainda trancada (antes de vencer o Capítulo 3): some o botão e o toque nele. */
+  public hideDashButton(): void {
+    this.dashBtn.setVisible(false);
+    this.dashBtnX = -10000;
+    this.dashQueued = false;
+    this.drawRings();
+  }
+
   public setForceEnabled(enabled: boolean): void {
     this.forceEnabled = enabled;
     this.container.setVisible(this.isVisibleState && (this.isActive || this.forceEnabled));

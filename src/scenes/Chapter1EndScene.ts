@@ -3,22 +3,32 @@ import { SoundManager } from '../systems/SoundManager';
 import { enableCensoredTextHighlight } from '../systems/TextHighlight';
 import { GamepadManager } from '../systems/GamepadManager';
 import { MetaProgressManager } from '../systems/MetaProgressManager';
-import { CHAPTER2_END_FALLBACK, CHAPTER2_ENDING_FX, INPUT_HINT_THEME } from '../config/theme';
-import { CHAPTER2_ENDING, type EndingTransition } from '../config/dialogues';
+import { CHAPTER2_END_FALLBACK, CHAPTER2_ENDING_FX, CHAPTER3_ENDING_THEME, INPUT_HINT_THEME } from '../config/theme';
+import { CHAPTER2_ENDING, CHAPTER3_ENDING, CHAPTER3_ENDING_IMAGES, type Chapter3EndingBeat, type EndingTransition } from '../config/dialogues';
+import { Chapter3Ending, type EndingStage, type StageTransition } from './ending/Chapter3Ending';
+import { DashUnlockNotice } from '../ui/DashUnlockNotice';
 import { getChapterInfo } from '../config/chapterCatalog';
 import { SkipButton } from '../ui/SkipButton';
 import { hasChapterIntro } from '../config/dialogues';
 import { InputHint } from '../ui/InputHint';
 
+type Speaker = 'nixy' | 'rosalin' | 'azazel' | 'shylph' | 'narrator';
+
 interface DialogueStep {
   bgKey: string;
-  speaker: 'nixy' | 'rosalin' | 'azazel' | 'narrator';
+  speaker: Speaker;
   speakerName: string;
   text: string;
   action?: (scene: Chapter1EndScene) => void;
   enter?: EndingTransition;
   autoAdvanceMs?: number;
+  /** Capítulo 3: número da imagem (carregada aos poucos). */
+  imageNo?: number;
+  /** Capítulo 3: momento sem fala (fotos, impacto, item, animação). */
+  beat?: Exclude<Chapter3EndingBeat, { kind: 'line' }>;
 }
+
+const isBossSpeaker = (s: Speaker): boolean => s === 'rosalin' || s === 'azazel' || s === 'shylph';
 
 /** Imagens da derrota do Azazel: carregadas só quando a cena do Capítulo 2 abre (memória do celular). */
 const CHAPTER2_ENDING_IMAGES = 7;
@@ -89,12 +99,21 @@ export class Chapter1EndScene extends Phaser.Scene {
   private victorySelectedBtnIndex: number = 1;
   private victoryButtons: { render: (sel: boolean) => void; onClick: () => void }[] = [];
 
+  /** Capítulo 3: fotos carregadas aos poucos e momentos sem fala. */
+  private ch3?: Chapter3Ending;
+  /** Primeira vitória deste capítulo (no 3, mostra o aviso da esquiva liberada). */
+  private firstClear: boolean = false;
+  private dashNotice?: DashUnlockNotice;
+
   constructor() {
     super('Chapter1EndScene');
   }
 
-  init(data: { runStats?: { kills: number; level: number; timeSec: number; soulsEarned?: number }; chapter?: number }): void {
+  init(data: { runStats?: { kills: number; level: number; timeSec: number; soulsEarned?: number }; chapter?: number; firstClear?: boolean }): void {
     this.chapter = data?.chapter ?? 1;
+    this.firstClear = data?.firstClear ?? false;
+    this.ch3 = undefined;
+    this.dashNotice = undefined;
     if (data && data.runStats) {
       this.runStats = data.runStats;
     }
@@ -111,6 +130,10 @@ export class Chapter1EndScene extends Phaser.Scene {
   }
 
   preload(): void {
+    if (this.chapter === 3) {
+      Chapter3Ending.preload(this);
+      return;
+    }
     if (this.chapter !== 2) return;
     for (let i = 1; i <= CHAPTER2_ENDING_IMAGES; i++) {
       if (!this.textures.exists(`endchap2-${i}`)) {
@@ -145,7 +168,8 @@ export class Chapter1EndScene extends Phaser.Scene {
     SoundManager.getInstance().playSpookyMusic(2500);
 
     // 1. Camadas de Fundo (A e B) para transições sem bordas pretas
-    const firstBg = this.chapter === 2 ? this.chapter2Bg(1) : 'endchap1-1';
+    if (this.chapter === 3) this.ch3 = new Chapter3Ending(this.createStage());
+    const firstBg = this.chapter === 2 ? this.chapter2Bg(1) : this.chapter === 3 ? this.chapter3Bg(1) : 'endchap1-1';
     this.currentBgKey = firstBg;
     this.bgImageA = this.add.image(width / 2, height / 2, firstBg).setDepth(0);
     this.fitBackground(this.bgImageA);
@@ -279,7 +303,38 @@ export class Chapter1EndScene extends Phaser.Scene {
       for (let i = 1; i <= CHAPTER2_ENDING_IMAGES; i++) {
         if (this.textures.exists(`endchap2-${i}`)) this.textures.remove(`endchap2-${i}`);
       }
+      this.ch3?.release();
     });
+  }
+
+  /** O que a cinemática do Capítulo 3 usa desta cena (fundo, "continuar"). */
+  private createStage(): EndingStage {
+    return {
+      scene: this,
+      showImage: (key: string, how: StageTransition, fadeMs?: number) => {
+        if (how === 'cut' || how === 'cut-shake') this.hardCut(key, how === 'cut-shake');
+        else this.crossfadeBackground(key, how === 'instant' ? 0 : fadeMs ?? 700);
+      },
+      activeBackground: () => (this.isBgAActive ? this.bgImageA : this.bgImageB),
+      texturesInUse: () => new Set([this.bgImageA.texture.key, this.bgImageB.texture.key]),
+      waitForAdvance: (cb: () => void) => {
+        this.isSlashCutPlaying = false;
+        this.isWaitingAfterCut = true;
+        this.cutPrompt.container.setVisible(true);
+        this.onCutConfirmed = () => {
+          this.isWaitingAfterCut = false;
+          this.cutPrompt.container.setVisible(false);
+          this.isSlashCutPlaying = true;
+          cb();
+        };
+      },
+    };
+  }
+
+  /** Fundo do Capítulo 3: a foto se já carregou; senão o céu violeta provisório. */
+  private chapter3Bg(n: number): string {
+    const key = Chapter3Ending.imageKey(n);
+    return this.textures.exists(key) ? key : this.chapter2Bg(0);
   }
 
   /**
@@ -332,6 +387,10 @@ export class Chapter1EndScene extends Phaser.Scene {
     // Teclado (os ícones de botão trocam sozinhos com o aparelho em uso)
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
       if (this.isEnding) {
+        if (this.dashNotice) {
+          if (['Space', 'Enter', 'KeyE', 'KeyZ'].includes(event.code)) this.dashNotice.confirm();
+          return;
+        }
         if (this.isVictoryButtonsReady && this.victoryButtons.length > 0) {
           if (event.code === 'ArrowLeft' || event.code === 'KeyA' || event.code === 'ArrowUp' || event.code === 'KeyW') {
             this.victorySelectedBtnIndex = 0;
@@ -374,6 +433,10 @@ export class Chapter1EndScene extends Phaser.Scene {
 
   update(): void {
     const nav = GamepadManager.getInstance().getMenuNavigation(this);
+    if (this.dashNotice) {
+      if (nav.confirm) this.dashNotice.confirm();
+      return;
+    }
     if (!this.isEnding && !this.isSlashCutPlaying) {
       if (nav.confirm) {
         this.handleAdvance();
@@ -437,6 +500,26 @@ export class Chapter1EndScene extends Phaser.Scene {
   }
 
   private setupStorySteps(): void {
+    if (this.chapter === 3) {
+      const names = { shylph: 'SHYLPH', nixy: 'NIXY', narrator: '' } as const;
+      this.steps = CHAPTER3_ENDING.map((beat): DialogueStep => {
+        if (beat.kind !== 'line') {
+          const first = beat.kind === 'slideshow' || beat.kind === 'animation' ? beat.images[0] : beat.image;
+          return { bgKey: Chapter3Ending.imageKey(first), speaker: 'narrator', speakerName: '', text: '', imageNo: first, beat };
+        }
+        return {
+          bgKey: Chapter3Ending.imageKey(beat.image),
+          imageNo: beat.image,
+          speaker: beat.speaker,
+          speakerName: names[beat.speaker],
+          text: beat.text,
+          enter: beat.enter,
+          autoAdvanceMs: beat.autoAdvanceMs,
+          action: beat.fx === 'zoom-shake' ? () => this.ch3?.zoomShake() : undefined,
+        };
+      });
+      return;
+    }
     if (this.chapter === 2) {
       const names = { azazel: 'AZAZEL', nixy: 'NIXY', narrator: '' } as const;
       this.steps = CHAPTER2_ENDING.map((line) => ({
@@ -712,6 +795,10 @@ export class Chapter1EndScene extends Phaser.Scene {
     const maxTextHeight = 84; // Limite seguro de 3 linhas antes do prompt ESPAÇO ▶
 
     for (const step of this.steps) {
+      if (step.beat) {
+        paginated.push(step);
+        continue;
+      }
       this.dialogueText.setText(step.text);
       if (this.dialogueText.height <= maxTextHeight) {
         paginated.push(step);
@@ -756,7 +843,9 @@ export class Chapter1EndScene extends Phaser.Scene {
   /**
    * Atualiza os bustos laterais seguindo o padrão Visual Novel da Intro
    */
-  private updateBusts(speaker: 'nixy' | 'rosalin' | 'azazel' | 'narrator', bgKey: string): void {
+  private updateBusts(speaker: Speaker, bgKey: string): void {
+    // Capítulo 3: as fotos já mostram as duas de perto; bustos por cima cobririam a arte
+    if (this.chapter === 3) return;
     const { width, height } = this.scale;
     const isAfterSlash = this.hasSlashExecuted || bgKey === 'endchap1-4' || bgKey === 'endchap1-5';
 
@@ -823,6 +912,7 @@ export class Chapter1EndScene extends Phaser.Scene {
   }
 
   private startStep(index: number): void {
+    if (this.isEnding) return;
     if (index >= this.steps.length) {
       if (this.chapter === 2) this.playChapter2Finale();
       else this.finishScene();
@@ -831,6 +921,11 @@ export class Chapter1EndScene extends Phaser.Scene {
 
     this.currentStepIndex = index;
     const step = this.steps[index];
+
+    if (this.ch3 && step.imageNo !== undefined) {
+      this.startChapter3Step(index, step, this.ch3);
+      return;
+    }
 
     // Se estiver saindo da imagem 3 para a imagem 4, dispara o corte dramático de anime
     if (step.bgKey === 'endchap1-4' && this.currentBgKey === 'endchap1-3') {
@@ -850,6 +945,33 @@ export class Chapter1EndScene extends Phaser.Scene {
     }
 
     this.renderStepContent(step);
+  }
+
+  /**
+   * Capítulo 3: espera a foto carregar (vêm aos poucos), e então mostra a fala ou roda o momento
+   * sem fala. O avanço fica travado enquanto isso.
+   */
+  private startChapter3Step(index: number, step: DialogueStep, ch3: Chapter3Ending): void {
+    const imageNo = step.imageNo ?? 1;
+    this.isSlashCutPlaying = true;
+    ch3.whenReady(imageNo, () => {
+      if (this.isEnding || this.currentStepIndex !== index) return;
+      const beat = step.beat;
+      if (beat) {
+        if (this.typeTimer) this.typeTimer.remove();
+        this.isTyping = false;
+        this.boxContainer.setVisible(false);
+        ch3.runBeat(beat, () => {
+          if (this.isEnding || this.currentStepIndex !== index) return;
+          this.isSlashCutPlaying = false;
+          this.startStep(index + 1);
+        });
+        return;
+      }
+      this.isSlashCutPlaying = false;
+      if (step.bgKey !== this.currentBgKey) ch3.show(imageNo, step.enter ?? 'fade');
+      this.renderStepContent(step);
+    });
   }
 
   /** Corte seco para outra imagem com som de batida (e uma tremidinha, se pedido). */
@@ -929,6 +1051,9 @@ export class Chapter1EndScene extends Phaser.Scene {
       this.dialogueText.setFontStyle('normal');
     } else if (step.speaker === 'azazel') {
       this.dialogueText.setColor('#e0aaff');
+      this.dialogueText.setFontStyle('normal');
+    } else if (step.speaker === 'shylph') {
+      this.dialogueText.setColor(CHAPTER3_ENDING_THEME.shylphText);
       this.dialogueText.setFontStyle('normal');
     } else {
       this.dialogueText.setColor('#ffffff');
@@ -1065,13 +1190,13 @@ export class Chapter1EndScene extends Phaser.Scene {
   /**
    * Caixa Angular Estilo Persona 5 / Mangá (idêntica ao padrão de qualidade da Intro)
    */
-  private drawSlantedBox(speaker: 'nixy' | 'rosalin' | 'azazel' | 'narrator'): void {
+  private drawSlantedBox(speaker: Speaker): void {
     const g = this.boxGraphics;
     g.clear();
 
     const boxW = this.BOX_W;
     const boxH = this.BOX_H;
-    const isBoss = speaker === 'rosalin' || speaker === 'azazel';
+    const isBoss = isBossSpeaker(speaker);
     const slant = isBoss ? -12 : (speaker === 'narrator' ? 0 : 12);
 
     // 1. Sombra projetada preta
@@ -1093,6 +1218,9 @@ export class Chapter1EndScene extends Phaser.Scene {
     } else if (speaker === 'azazel') {
       bgColor = 0x11031c;
       accentColor = 0x9d4edd;
+    } else if (speaker === 'shylph') {
+      bgColor = CHAPTER3_ENDING_THEME.shylphBox;
+      accentColor = CHAPTER3_ENDING_THEME.shylphAccent;
     } else if (speaker === 'narrator') {
       bgColor = 0x0c070e;
       accentColor = 0x887799;
@@ -1125,7 +1253,7 @@ export class Chapter1EndScene extends Phaser.Scene {
   /**
    * Plaqueta de Nome Recortada e Alinhada com Perfeição
    */
-  private drawNameplate(speaker: 'nixy' | 'rosalin' | 'azazel' | 'narrator', name: string): void {
+  private drawNameplate(speaker: Speaker, name: string): void {
     const g = this.nameplateGraphics;
     g.clear();
 
@@ -1134,13 +1262,19 @@ export class Chapter1EndScene extends Phaser.Scene {
       return;
     }
 
-    const isBoss = speaker === 'rosalin' || speaker === 'azazel';
+    const isBoss = isBossSpeaker(speaker);
     const nW = Math.max(160, name.length * 15 + 40);
     const nH = 34;
     const nX = isBoss ? this.BOX_W - nW - 25 : 25;
     const nY = -28;
 
-    const plateColor = speaker === 'azazel' ? 0x3c096c : (speaker === 'rosalin' ? 0x6a0056 : 0x9d0208);
+    const plateColor = speaker === 'azazel'
+      ? 0x3c096c
+      : speaker === 'rosalin'
+        ? 0x6a0056
+        : speaker === 'shylph'
+          ? CHAPTER3_ENDING_THEME.shylphPlate
+          : 0x9d0208;
     g.fillStyle(plateColor, 1);
     g.beginPath();
     g.moveTo(nX, nY);
@@ -1159,6 +1293,16 @@ export class Chapter1EndScene extends Phaser.Scene {
 
   private crossfadeBackground(newKey: string, duration: number = 700): void {
     this.currentBgKey = newKey;
+
+    // Troca no meio de outra (jogador avançou rápido): termina a anterior na hora. Senão a
+    // imagem de duas trocas atrás continuava na tela, e no Capítulo 3 ela já foi solta da memória.
+    const fading = this.isBgAActive ? this.bgImageB : this.bgImageA;
+    if (this.tweens.isTweening(fading)) {
+      this.tweens.killTweensOf(fading);
+      fading.setAlpha(1);
+      (this.isBgAActive ? this.bgImageA : this.bgImageB).setAlpha(0);
+      this.isBgAActive = !this.isBgAActive;
+    }
 
     const activeBg = this.isBgAActive ? this.bgImageA : this.bgImageB;
     const nextBg = this.isBgAActive ? this.bgImageB : this.bgImageA;
@@ -1236,7 +1380,20 @@ export class Chapter1EndScene extends Phaser.Scene {
     this.leftBust.setAlpha(0);
     this.rightBust.setAlpha(0);
 
-    if (this.chapter === 2) {
+    if (this.ch3) {
+      // Fundo final: a Nixy com as asas (também quando a cena é pulada, mesmo antes de carregar)
+      const ch3 = this.ch3;
+      ch3.cancel();
+      this.isWaitingAfterCut = false;
+      this.onCutConfirmed = undefined;
+      this.cameras.main.shakeEffect.reset();
+      this.isSlashCutPlaying = false;
+      const last = CHAPTER3_ENDING_IMAGES;
+      ch3.whenReady(last, () => {
+        if (this.currentBgKey !== Chapter3Ending.imageKey(last)) ch3.show(last, 'fade', 500);
+      });
+      SoundManager.getInstance().playSpookyMusic(2500);
+    } else if (this.chapter === 2) {
       // Fundo final: Nixy com a cabeça do Azazel (também quando a cena é pulada)
       this.cameras.main.shakeEffect.reset();
       this.isSlashCutPlaying = false;
@@ -1267,6 +1424,14 @@ export class Chapter1EndScene extends Phaser.Scene {
       alpha: 0.45,
       duration: 450,
       onComplete: () => {
+        // Capítulo 3 vencido pela primeira vez: antes do resumo, o aviso de que a esquiva abriu
+        if (this.chapter === 3 && this.firstClear) {
+          this.dashNotice = new DashUnlockNotice(this, () => {
+            this.dashNotice = undefined;
+            this.showVictorySequence();
+          });
+          return;
+        }
         this.showVictorySequence();
       }
     });
@@ -1330,7 +1495,7 @@ export class Chapter1EndScene extends Phaser.Scene {
     // Eixo alinhado à direita da tela (deixando o rosto da Nixy livre na esquerda)
     const rightCenterX = Math.round(width * 0.68); // ~870px em 1280px
     const titleY = 140;
-    const chapterTitleText = this.chapter === 2 ? 'CAPÍTULO 2 CONCLUÍDO' : 'CAPÍTULO 1 CONCLUÍDO';
+    const chapterTitleText = `CAPÍTULO ${this.chapter} CONCLUÍDO`;
 
     // 1. TÍTULO: "CAPÍTULO X CONCLUÍDO" (Vem da frente e cola na tela com impacto!)
     const title = this.add.text(rightCenterX, titleY, chapterTitleText, {

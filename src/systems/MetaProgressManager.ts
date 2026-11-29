@@ -47,6 +47,21 @@ export function migrateChapterRecords(stats: { bossesDefeated: number; bossDeath
   return reachedChapter2 ? { 1: { completed: true, bestTimeSec: 0 } } : {};
 }
 
+/** Capítulo que, vencido, libera a esquiva (o núcleo de serafim da Shylph). */
+export const DASH_UNLOCK_CHAPTER = 3;
+
+export function isDashUnlockedBy(chapters: Readonly<Record<number, ChapterRecord>>): boolean {
+  return chapters[DASH_UNLOCK_CHAPTER]?.completed === true;
+}
+
+/**
+ * Esquiva na partida: liberada depois do Capítulo 3; no Modo de Teste sempre (ferramenta do
+ * dono para testar tudo).
+ */
+export function isDashAllowed(mode: 'story' | 'endless' | 'sandbox', unlocked: boolean): boolean {
+  return mode === 'sandbox' || unlocked;
+}
+
 /** Lê o mapa de capítulos de um save, descartando o que estiver estragado. */
 export function sanitizeChapterRecords(raw: unknown): Record<number, ChapterRecord> {
   const out: Record<number, ChapterRecord> = {};
@@ -334,19 +349,25 @@ export class MetaProgressManager {
   // =========================================================================
 
   /** Venceu o chefe do capítulo: libera o próximo e guarda o tempo se for recorde. */
-  public recordChapterCompleted(chapter: number, timeSec: number): { newRecord: boolean } {
+  public recordChapterCompleted(chapter: number, timeSec: number): { newRecord: boolean; firstClear: boolean } {
     const prev = this.data.chapters[chapter] ?? { completed: false, bestTimeSec: 0 };
+    const firstClear = !prev.completed;
     const newRecord = improvesBestTime(prev.bestTimeSec, timeSec);
     this.data.chapters[chapter] = {
       completed: true,
       bestTimeSec: newRecord ? Math.floor(timeSec) : prev.bestTimeSec,
     };
     this.save();
-    return { newRecord };
+    return { newRecord, firstClear };
   }
 
   public getChapterRecords(): Readonly<Record<number, ChapterRecord>> {
     return { ...this.data.chapters };
+  }
+
+  /** A esquiva abre ao vencer o Capítulo 3 (núcleo da Shylph) e vale em todos os modos. */
+  public isDashUnlocked(): boolean {
+    return isDashUnlockedBy(this.data.chapters);
   }
 
   // =========================================================================

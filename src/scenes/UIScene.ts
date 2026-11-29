@@ -8,7 +8,7 @@ import { UpgradeCard } from './UpgradeScene';
 import { BaseCharacter } from '../entities/characters/BaseCharacter';
 import { DevSandboxPanel } from '../systems/DevSandboxPanel';
 import { isDevSandboxEnabled } from '../config/balance';
-import { MetaProgressManager } from '../systems/MetaProgressManager';
+import { MetaProgressManager, isDashAllowed } from '../systems/MetaProgressManager';
 import { TouchControls } from '../ui/TouchControls';
 import { InputHint } from '../ui/InputHint';
 import { STORAGE_KEYS } from '../config/storageKeys';
@@ -237,10 +237,13 @@ export class UIScene
     // ==========================================
     // 6. CANTO INFERIOR ESQUERDO: CONTROLES
     // ==========================================
+    // A esquiva só aparece depois de liberada (vencer o Capítulo 3)
+    const gsForDash = this.scene.get('GameScene') as GameScene | undefined;
+    const dashAllowed = isDashAllowed(gsForDash?.gameMode ?? 'story', MetaProgressManager.getInstance().isDashUnlocked());
     this.controlsHint = new InputHint(this, 30, height - 26, [
       'move', { text: 'Mover' },
       'sprint', { text: 'Sprint' },
-      'dash', { text: 'Esquiva' },
+      ...(dashAllowed ? (['dash', { text: 'Esquiva' }] as const) : []),
       'ultimate', { text: 'Suprema' },
       'pause', { text: 'Pausa' },
     ], { glyphHeight: 22 });
@@ -303,6 +306,7 @@ export class UIScene
     // 9. CONTROLES TOUCH NA TELA (MOBILE / TABLET)
     // ==========================================
     this.touchControls = new TouchControls(this, L.touch);
+    if (!dashAllowed) this.touchControls.hideDashButton();
 
     // ==========================================
     // 10. LIMPEZA NO DESLIGAMENTO DA CENA (DEC-006 / ANTI-LEAK)

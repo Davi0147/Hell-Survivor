@@ -411,7 +411,8 @@ export function getAvailableUpgrades(player: BaseCharacter, gameScene: UpgradeGa
     });
   }
 
-  if (player.dashMasteryLevel < DASH_BALANCE.maxCards) {
+  // Sem esquiva liberada (antes do Capítulo 3) a carta não serviria para nada
+  if (player.dashUnlocked && player.dashMasteryLevel < DASH_BALANCE.maxCards) {
     const nextLvl = player.dashMasteryLevel + 1;
     const dashDmg = Math.round(nextLvl * DASH_BALANCE.damagePerCard * dmgMult);
     catalog.push({

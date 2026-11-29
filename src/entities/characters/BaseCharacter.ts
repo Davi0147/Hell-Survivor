@@ -56,6 +56,8 @@ export abstract class BaseCharacter extends Phaser.Physics.Arcade.Sprite {
   public xpGainMultiplier: number = 1;
   public corpseExplosionLevel: number = 0;
   public dashMasteryLevel: number = 0;
+  /** A esquiva só abre depois do Capítulo 3 (a cena da partida decide; ver `isDashAllowed`). */
+  public dashUnlocked: boolean = true;
   public bloodthirstLevel: number = 0;
   /** Relógio das armas (1 = normal). A Suprema acelera tudo: cadência, giro e pulsos. */
   public weaponHasteMultiplier: number = 1;
@@ -246,7 +248,7 @@ export abstract class BaseCharacter extends Phaser.Physics.Arcade.Sprite {
    * Devolve `true` se a esquiva saiu.
    */
   public tryDash(dx: number, dy: number): boolean {
-    if (this.currentHp <= 0 || !this.isDashReady || !this.canDash()) return false;
+    if (!this.dashUnlocked || this.currentHp <= 0 || !this.isDashReady || !this.canDash()) return false;
 
     const length = Math.hypot(dx, dy);
     if (length > 0.05) {

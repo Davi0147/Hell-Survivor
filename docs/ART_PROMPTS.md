@@ -2320,3 +2320,56 @@ Gerados em 2026-11-28 pela API do PixelLab. Brutos em `art-source/novos/capitulo
 **Versão 2 (depois da edição do dono):** o dono redesenhou a parada (`art-source/novos/capitulo2-travessia/editados-pelo-dono/nixy-parada.png`). Pulo e pendurada refeitos com `/edit-image-pixen` sobre ela (seeds 5 e 17, mesmas descrições + "Keep her design: black face with white X eye and jagged white grin..."; limite de 500 letras na descrição). A respiração gerada mudou o rosto e não foi usada.
 
 **Versão 3 (a do jogo):** o dono desenhou tudo em 16 px (parada, segurando, pulando, pedra), fez o fundo e o título fora. Fontes em `art-source/novos/capitulo2-travessia/v3-dono/`. O título veio sobre roxo (159,0,204): recortado por distância de cor (transparente abaixo de 90, borda suave até 170), cortado no contorno, 1100 px de largura e 96 cores. As versões geradas no PixelLab (brutos/) não são mais usadas.
+
+
+## 31. Asas da Nixy (esquiva liberada no fim do Capítulo 3)
+
+As asas são uma **camada separada**, desenhada por trás da Nixy (na direção Norte, de costas, ela fica por cima). Assim servem para parada, corrida, sprint e dano sem refazer nenhuma folha dela. Referência do visual: a última imagem da derrota da Shylph (`art-source/novos/shylph-derrota/19.jpg`), asas de anjo brancas com sombra cinza-lilás.
+
+**Anexe junto com o prompt:** `art-source/novos/shylph-derrota/19.jpg` (as asas) e `public/assets/sprites/nixy/Idle/rotations/south.png` + `east.png` + `north.png` (tamanho e ângulo da Nixy no jogo).
+
+**Folha:** 6 colunas × 5 linhas, células de 128×128, fundo verde puro `#00FF00`, total 768×640. Linhas de cima para baixo: **Sul, Sudeste, Leste, Nordeste, Norte** (as outras 3 direções eu espelho no código). Colunas 1–4: asas paradas batendo de leve (respiração). Colunas 5–6: a esquiva (asas abrem de uma vez e jogam para trás).
+
+```
+Pixel art sprite sheet of ONLY a pair of small feathered angel wings, with NO character drawn,
+for a top-down 3/4 view action game. The wings belong to a tiny 64-pixel-tall demon girl
+(attached image: purple hair, horns, black cloak) and must attach to her upper back between
+the shoulder blades; leave the space where her body would be EMPTY (green), so the wings can
+be layered behind her in the game.
+
+Wing design copied from the attached illustration: pure white feathers, soft lilac-grey shading
+on the underside, three rows of feathers (small coverts on top, long primaries at the tips),
+rounded silhouette, slightly upswept tips, clean 1-pixel dark purple outline (#2a1035),
+no blood, no glow, no gradients, limited palette (white, 3 lilac-greys, outline).
+
+Grid: 6 columns x 5 rows, each cell exactly 128x128 pixels, total image 768x640.
+Solid pure green background #00FF00 everywhere, no grid lines, no text, no shadows on the floor.
+Same wing size in every cell: total wingspan about 110 pixels when spread, wing root at the
+center of the cell, about 52 pixels from the top.
+
+Rows (camera angle of the girl the wings attach to), top to bottom:
+1. South: girl facing the camera, wings seen from the front peeking out from behind her
+   shoulders on both sides, mostly the upper edges and tips visible.
+2. South-east: girl facing down-right, near wing (left on screen) smaller and lower,
+   far wing (right on screen) more visible above her shoulder.
+3. East: girl facing right in profile, wings seen from the side, one wing visible in full,
+   the other wing barely peeking behind it.
+4. North-east: girl facing up-right, seen from behind at an angle, both wings visible with
+   their feathered back side, far wing slightly smaller.
+5. North: girl facing away from the camera, wings seen fully from behind, symmetrical,
+   the whole feathered back side visible.
+
+Columns, left to right:
+1-4. Idle loop: wings half-folded, gently rising and lowering (frame 1 low, 2 mid, 3 high,
+     4 mid), the motion is subtle, only 2-4 pixels of difference.
+5. Dash start: wings snap fully open and wide, feathers spread.
+6. Dash push: wings swept sharply backward and slightly down, long primaries trailing,
+   2-3 loose white feathers flying off behind.
+
+Crisp pixel art, consistent design in every cell, the wings must look identical between
+rows apart from the angle. Do not draw the girl.
+```
+
+**Se a IA errar a grade:** peça uma linha (uma direção) por vez, 6 quadros numa faixa de 768×128, repetindo o mesmo texto e trocando "Rows" pela direção daquela linha.
+
+**PixelLab (alternativa):** `/create-image-pixen` 128×128, fundo transparente, um pedido por direção e quadro, com o mesmo texto encurtado; gere primeiro o Sul parado (coluna 1) e use ele como referência (`/edit-image-pixen`) para todas as outras células, senão o desenho muda de uma para outra.

@@ -2,6 +2,19 @@
 
 Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e novas funcionalidades deste projeto são documentadas neste arquivo.
 
+## [Não publicado] — Fim do Capítulo 3 e esquiva desbloqueável
+
+#### Resumo para o Jogador
+- **Cena nova ao vencer a Shylph:** 19 imagens com as falas da Shylph e da Nixy, fotos passando sozinhas, o golpe final com a tela tremendo, o **Núcleo de Serafim** aparecendo como item ganho, e a animação das asas no fim.
+- **A esquiva agora começa trancada.** Ela abre ao vencer o Capítulo 3 pela primeira vez (aparece um aviso explicando o botão) e daí vale em tudo: Modo História, repetindo qualquer capítulo, e Modo Infinito. Antes disso o botão some da tela, a dica de controles não mostra a esquiva e a carta "Passo Sombrio" não aparece.
+- O Modo de Teste continua com a esquiva sempre ligada e ganhou o botão "FINAL CAP. 3".
+
+#### Técnico
+- Roteiro em `CHAPTER3_ENDING` (`dialogues.ts`), com momentos sem fala (`slideshow`, `impact`, `item`, `animation`) rodados por `scenes/ending/Chapter3Ending.ts` dentro da `Chapter1EndScene`. Fotos carregadas aos poucos e soltas da memória depois que passam (`SceneImageStreamer`), para o iPhone.
+- Corrigido: avançar rápido no meio de uma transição deixava na tela uma imagem já solta da memória (erro `glTexture`).
+- Esquiva: `isDashUnlocked()` = Capítulo 3 vencido no save (sem mudança de formato); `BaseCharacter.dashUnlocked` decide na partida. `recordChapterCompleted` devolve `firstClear`.
+- Prompt das asas da Nixy (camada separada, 5 direções) em `docs/ART_PROMPTS.md` §31.
+
 ## [Não publicado] — Travessia do Capítulo 2 mais longa, com contador
 
 #### Resumo para o Jogador
