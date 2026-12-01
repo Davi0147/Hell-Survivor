@@ -11,7 +11,7 @@ const MENU_PRESS_MS = 110;
 import { drawPixelButton, drawPixelFrame, drawPixelOutline, pixelFillRoundedRect, pixelStrokeRoundedRect } from '../ui/pixelFrame';
 import { InputHint, type HintPart } from '../ui/InputHint';
 import { createOptionList } from '../ui/PixelOptionList';
-import { isTouchDevice } from '../ui/SkipButton';
+import { isTouchDevice } from '../ui/deviceInfo';
 import { ChapterSelectMenu } from '../ui/ChapterSelectMenu';
 
 type ModalNavAction = 'up' | 'down' | 'left' | 'right' | 'confirm';

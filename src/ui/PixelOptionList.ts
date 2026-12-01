@@ -107,7 +107,7 @@ export function createOptionList(scene: Phaser.Scene, opts: OptionListOptions): 
       const left = scene.add.text(barX - BASE.arrowGap * z, y, '◀', { fontFamily: FONTS.body, fontSize: `${font}px`, color: UI_FOCUS.textIdle, stroke: UI_FOCUS.strokeIdle, strokeThickness: 3 }).setOrigin(0.5);
       const right = scene.add.text(barRight + BASE.arrowGap * z, y, '▶', { fontFamily: FONTS.body, fontSize: `${font}px`, color: UI_FOCUS.textIdle, stroke: UI_FOCUS.strokeIdle, strokeThickness: 3 }).setOrigin(0.5);
       entry.drawBar = (): void => {
-        const v = Phaser.Math.Clamp(row.getValue?.() ?? 0, 0, 1);
+        const v = Math.min(1, Math.max(0, row.getValue?.() ?? 0));
         bar.clear();
         drawPixelFrame(bar, barX, barY, barW, barH, { fill: UI_FOCUS.btnFillPressed, border: UI_FOCUS.btnBorder, px: block });
         const innerW = barW - block * 4;
@@ -171,7 +171,7 @@ export function createOptionList(scene: Phaser.Scene, opts: OptionListOptions): 
 
   render();
   // Tween da seta morre com a lista
-  arrow.once(Phaser.GameObjects.Events.DESTROY, () => arrowTween?.stop());
+  arrow.once('destroy', () => arrowTween?.stop());
 
   return {
     objects,

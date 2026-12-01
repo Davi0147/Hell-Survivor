@@ -1,34 +1,32 @@
 import { describe, it, expect } from 'vitest';
-import { layoutPauseMiddle, bonusRowsFor, PAUSE_MIDDLE } from '../ui/pauseLayout';
+import { PAUSE_LAYOUT, pauseSectionHeight, pauseSectionRows, pauseSlotsPerRow } from '../ui/pauseLayout';
 import { describeTalismansForPause } from '../ui/pauseTalismans';
 import { TALISMAN_CATALOG } from '../systems/TalismanCatalog';
 
 describe('Menu de pausa: bônus, armas e talismãs cabem', () => {
-  it('os bônus ocupam só as linhas que usam (no máximo 3)', () => {
-    expect(bonusRowsFor(0)).toBe(0);
-    expect(bonusRowsFor(1)).toBe(1);
-    expect(bonusRowsFor(5)).toBe(1);
-    expect(bonusRowsFor(6)).toBe(2);
-    expect(bonusRowsFor(14)).toBe(3);
-    expect(bonusRowsFor(40)).toBe(3);
+  const L = PAUSE_LAYOUT;
+
+  it('seção vazia ocupa uma linha (o traço); cheia, no máximo duas', () => {
+    expect(pauseSectionRows(0, 9)).toBe(1);
+    expect(pauseSectionRows(9, 9)).toBe(1);
+    expect(pauseSectionRows(10, 9)).toBe(2);
+    expect(pauseSectionRows(40, 9)).toBe(2);
   });
 
-  it('com todos os bônus (pior caso), a linha dos talismãs termina acima do Volume', () => {
-    for (const n of [0, 3, 7, 14]) {
-      const l = layoutPauseMiddle(n);
-      expect(l.weaponsHeaderY).toBeGreaterThan(PAUSE_MIDDLE.bonusTop);
-      // Cada título fica afastado das caixinhas (meia altura do título ~6 px + folga)
-      expect(l.talismansHeaderY - (l.weaponsRowY + PAUSE_MIDDLE.rowH / 2)).toBeGreaterThanOrEqual(10);
-      expect(l.talismansRowY - PAUSE_MIDDLE.rowH / 2 - l.talismansHeaderY).toBeGreaterThanOrEqual(10);
-      expect(PAUSE_MIDDLE.volumeHeaderY - l.bottom, `${n} bônus`).toBeGreaterThanOrEqual(10);
-    }
-  });
-
-  it('os 15 talismãs cabem numa linha só', () => {
-    expect(TALISMAN_CATALOG.length * (PAUSE_MIDDLE.rowH + 10)).toBeLessThanOrEqual(756);
-  });
+  // Computador (1280x720, zoom 1) e iPhone deitado (~1558x720, seções com zoom 1.2)
+  for (const [w, z] of [[1280, 1], [1558, 1.2]] as const) {
+    it(`com tudo cheio, as seções terminam acima das dicas (${w} px, zoom ${z})`, () => {
+      const perRow = pauseSlotsPerRow(w * L.leftWidth, L.slotW * z);
+      const bottom = 720 * L.sectionsTop
+        + pauseSectionHeight(15, perRow, z)
+        + pauseSectionHeight(6, perRow, z)
+        + pauseSectionHeight(TALISMAN_CATALOG.length, perRow, z);
+      expect(bottom).toBeLessThanOrEqual(720 - L.hintFromBottom - 16);
+      // Todos os talismãs aparecem (nenhum fica de fora das duas linhas)
+      expect(perRow * L.maxRowsPerSection).toBeGreaterThanOrEqual(TALISMAN_CATALOG.length);
+    });
+  }
 });
-
 describe('Menu de pausa: lista dos talismãs', () => {
   it('mostra só os que o jogador tem, do mais raro para o mais comum', () => {
     const owned = new Set(['pet_bat', 'wpn_hell_pillar', 'act_vortex']);

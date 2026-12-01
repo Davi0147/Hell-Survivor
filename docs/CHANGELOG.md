@@ -11,7 +11,11 @@ Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e n
 - **Altar de Bênçãos mais limpo e legível**, inclusive no celular. "UPGRADE" virou "MELHORAR" e há dica de botões embaixo.
 - **Subir de nível:** o fundo não fica mais amarelo (o clarão ficava congelado atrás das cartas). O título está em português, e no controle a carta escolhida aparece levantada.
 - **Talismã:** a dica mostra o botão do seu aparelho (tecla, botão do controle ou toque), em vez de dizer sempre "toque".
-- **Pausa:** o foco dos botões é uma moldura dourada em pixel, e as cores do volume são as mesmas do menu. Há dica de botões embaixo.
+- **Pausa refeita sem moldura:**
+  - Véu escuro e título dourado. Os números ficam grandes, como no Fim da Jornada, e bônus, armas e talismãs viram fileiras de ícones (toque para explicar cada um).
+  - À direita, a mesma lista das Configurações: Continuar, Reiniciar, Música, Efeitos, Menu.
+  - A confirmação de sair cobre a pausa e tem dicas de botão próprias.
+  - Acabaram os botões hexagonais com o foco de formato errado.
 - **Celular:** os anéis dos botões de toque, o radar e o aviso de instalar o app estão em pixel art.
 - **Tela de carregamento** em fonte pixel com barra em blocos de fogo.
 - Textos em inglês traduzidos ("Sprint" → "Correr", "Reroll" → "Re-rolar"), e o botão de pular cena se chama sempre "PULAR".

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { ActionKeyButton } from './ActionKeyButton';
+import { isTouchDevice } from './deviceInfo';
 
 /** Tamanho em pixels do jogo. No celular o jogo inteiro é encolhido para ~45%, então o botão cresce. */
 const SIZE = {
@@ -8,10 +9,7 @@ const SIZE = {
   touch: { w: 340, h: 88, font: 24, margin: 22 },
 } as const;
 
-export function isTouchDevice(scene: Phaser.Scene): boolean {
-  const d = scene.sys.game.device;
-  return Boolean(d.input.touch && !d.os.desktop);
-}
+export { isTouchDevice } from './deviceInfo';
 
 /**
  * Botão "PULAR" das cenas de história (intro, fim de capítulo, diálogos no meio da partida).

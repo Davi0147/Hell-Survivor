@@ -612,47 +612,13 @@ export const PICK_LOCK_BAR_THEME = {
 
 export const MODAL_THEME = {
   backdropColor: 0x000000,
-  /** Menu de pausa: mesma linguagem violeta do painel de status (obsidiana + magenta). */
+  /** Menu de pausa sem moldura (padrão único, DESIGN_SYSTEM §0.1): só as cores de texto próprias. */
   pause: {
-    backdropAlpha: 0.84,
-    panelFill: 0x120616,
-    panelAlpha: 0.97,
-    outerBorderColor: 0x9b5de5,
-    outerBorderWidth: 3,
-    outerRadius: 14,
-    innerBorderColor: 0xd61cff,
-    innerBorderWidth: 1.5,
-    innerBorderAlpha: 0.45,
-    innerRadius: 10,
-    titleColor: '#ffd6ff',
-    titleStroke: '#3d0a52',
-    titlePlaqueFill: 0x1f0a2b,
     subtitleColor: '#f3d17a',
-    statsTextColor: '#f3d17a',
-    labelColor: '#c9a8e0',
-    valueColor: '#ffffff',
+    labelColor: '#c59b27',
     textStroke: '#12020a',
-    cellFill: 0x1c0b26,
-    cellBorder: 0x4a2066,
-    sectionLine: 0x6a1fa0,
-    sectionText: '#e08cff',
-    emptyText: '#8f7aa3',
+    emptyText: '#8a7a72',
     evolvedText: '#ffd60a',
-    // Mesmas cores das Configurações do menu (UI_VOLUME): música em sangue, efeitos em fogo
-    bgmColorHex: '#ff4d6d',
-    bgmColorNum: 0xe11d48,
-    sfxColorHex: '#ffa200',
-    sfxColorNum: 0xff7b00,
-    barTrackFill: 0x0b0208,
-    stepperHoverFill: 0x6a1fa0,
-    stepperIdleFill: 0x1c0b26,
-    btnResumeBg: 0x4b1673,
-    btnResumeBorder: 0xd61cff,
-    btnRestartBg: 0x5a0f1f,
-    btnRestartBorder: 0xff4d6d,
-    btnMenuBg: 0x241030,
-    btnMenuBorder: 0x9b5de5,
-    btnHoverBorder: 0xffffff
   },
   /** Seleção de capítulo do Modo História (menu principal): cartas lado a lado com o retrato do chefe. */
   chapterSelect: {

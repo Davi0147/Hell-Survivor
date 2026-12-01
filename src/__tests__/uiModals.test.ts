@@ -89,10 +89,8 @@ vi.mock('../ui/InputHint', () => ({
   }
 }));
 
-import { createModalFrame } from '../ui/ModalFrame';
 import { PauseMenu, IPauseGameScene, IPauseMenuHost } from '../ui/PauseMenu';
 import { GameOverModal, IGameOverModalHost } from '../ui/GameOverModal';
-import { MODAL_THEME } from '../config/theme';
 import { SoundManager } from '../systems/SoundManager';
 import { GamepadManager } from '../systems/GamepadManager';
 
@@ -118,6 +116,9 @@ function createFakeHost() {
     scale: { width: 1280, height: 720 },
     textures: { exists: vi.fn(() => true) },
     tweens: { add: vi.fn(), addCounter: vi.fn() },
+    // A lista de opções afunda o item ~110 ms antes da ação: no teste a ação roda na hora
+    time: { delayedCall: vi.fn((_ms: number, cb: () => void) => cb()) },
+    sys: { game: { device: { input: { touch: false }, os: { desktop: true } } } },
     isChestRouletteOpen: false,
     isGameOverModalOpen: false,
     sandboxPanel: { isOpen: false, togglePanel: vi.fn() },
@@ -166,9 +167,11 @@ function createFakeHost() {
         setTint: vi.fn().mockReturnThis(),
         setTintFill: vi.fn().mockReturnThis(),
         setBlendMode: vi.fn().mockReturnThis(),
-        setAlpha: vi.fn().mockReturnThis()
+        setAlpha: vi.fn().mockReturnThis(),
+        once: vi.fn().mockReturnThis()
       })),
       graphics: vi.fn(() => ({
+        setY: vi.fn().mockReturnThis(),
         clear: vi.fn().mockReturnThis(),
         fillStyle: vi.fn().mockReturnThis(),
         fillRoundedRect: vi.fn().mockReturnThis(),
@@ -185,6 +188,8 @@ function createFakeHost() {
         const t = {
           text: initialText,
           width: 100,
+          height: 20,
+          active: true,
           x: 0,
           y: 0,
           displayWidth: 100,
@@ -203,7 +208,8 @@ function createFakeHost() {
             t.text = val;
             return t;
           }),
-          setColor: vi.fn().mockReturnThis()
+          setColor: vi.fn().mockReturnThis(),
+          setStroke: vi.fn().mockReturnThis()
         };
         texts.push(t);
         return t;
@@ -285,26 +291,6 @@ describe('Pacote UI — ModalFrame, PauseMenu, GameOverModal', () => {
     nav.cancel = false;
   });
 
-  it('ModalFrame: cria container na profundidade pedida, backdrop interativo e painel de borda dupla', () => {
-    const { host, containers } = createFakeHost();
-    const frame = createModalFrame(host, {
-      depth: 3500,
-      backdropAlpha: MODAL_THEME.pause.backdropAlpha,
-      panelWidth: 540,
-      panelHeight: 390,
-      panelFill: MODAL_THEME.pause.panelFill,
-      outerBorderColor: MODAL_THEME.pause.outerBorderColor,
-      innerBorderColor: MODAL_THEME.pause.innerBorderColor
-    });
-
-    expect(frame.panelX).toBe(640);
-    expect(frame.panelY).toBe(360);
-    expect(frame.panelW).toBe(540);
-    expect(frame.panelH).toBe(390);
-    expect(containers[0].depth).toBe(3500);
-    expect(containers[0].children.length).toBe(2); // backdrop + panelGraphics
-  });
-
   it('PauseMenu: pausa física e cena ao abrir, oculta touchControls e retoma tudo ao fechar', () => {
     const { host, rawHost } = createFakeHost();
     const gameScene = createFakeGameScene();
@@ -323,42 +309,32 @@ describe('Pacote UI — ModalFrame, PauseMenu, GameOverModal', () => {
     expect(rawHost.touchControls.setVisible).toHaveBeenCalledWith(true);
   });
 
-  it('PauseMenu: navega entre linhas (BGM, SFX, Ações) e ajusta volume ou confirma ação via controles', () => {
+  it('PauseMenu: lista vertical; ajusta música e efeitos com esquerda/direita e confirma CONTINUAR', () => {
     const { host } = createFakeHost();
     const gameScene = createFakeGameScene();
     const pauseMenu = new PauseMenu(host);
 
     pauseMenu.pauseGame(gameScene);
     const nav = GamepadManager.getInstance().getMenuNavigation(host);
+    const press = (key: 'up' | 'down' | 'left' | 'right' | 'confirm'): void => {
+      nav[key] = true;
+      pauseMenu.updateControls(gameScene);
+      nav[key] = false;
+    };
 
-    // Sobe da linha 2 (Ações) para linha 1 (SFX) e ajusta volume para a direita
-    nav.up = true;
-    pauseMenu.updateControls(gameScene);
-    nav.up = false;
-
-    nav.right = true;
-    pauseMenu.updateControls(gameScene);
-    expect(SoundManager.getInstance().setSfxVolume).toHaveBeenCalled();
-    nav.right = false;
-
-    // Sobe para linha 0 (BGM) e ajusta volume para a esquerda
-    nav.up = true;
-    pauseMenu.updateControls(gameScene);
-    nav.up = false;
-
-    nav.left = true;
-    pauseMenu.updateControls(gameScene);
+    press('down'); // CONTINUAR -> REINICIAR
+    press('down'); // -> MÚSICA
+    press('left');
     expect(SoundManager.getInstance().setMusicVolume).toHaveBeenCalled();
-    nav.left = false;
 
-    // Volta até a linha 2 (Ações) e confirma CONTINUAR (índice 0)
-    nav.down = true;
-    pauseMenu.updateControls(gameScene);
-    pauseMenu.updateControls(gameScene);
-    nav.down = false;
+    press('down'); // -> EFEITOS
+    press('right');
+    expect(SoundManager.getInstance().setSfxVolume).toHaveBeenCalled();
 
-    nav.confirm = true;
-    pauseMenu.updateControls(gameScene);
+    press('up');
+    press('up');
+    press('up'); // volta para CONTINUAR
+    press('confirm');
     expect(pauseMenu.isPaused).toBe(false);
   });
 
@@ -368,13 +344,13 @@ describe('Pacote UI — ModalFrame, PauseMenu, GameOverModal', () => {
     const pauseMenu = new PauseMenu(host);
     pauseMenu.pauseGame(gameScene);
     const nav = GamepadManager.getInstance().getMenuNavigation(host);
-    const press = (key: 'left' | 'right' | 'confirm'): void => {
+    const press = (key: 'down' | 'left' | 'right' | 'confirm'): void => {
       nav[key] = true;
       pauseMenu.updateControls(gameScene);
       nav[key] = false;
     };
 
-    press('right'); // CONTINUAR -> REINICIAR
+    press('down'); // CONTINUAR -> REINICIAR
     press('confirm');
     expect(gameScene.scene.restart).not.toHaveBeenCalled();
 
