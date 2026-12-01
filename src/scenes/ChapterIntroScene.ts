@@ -124,7 +124,7 @@ export class ChapterIntroScene extends Phaser.Scene {
 
     this.narration = this.createNarration();
 
-    this.skipButton = new SkipButton(this, 'PULAR CENA', () => this.skip(), 100);
+    this.skipButton = new SkipButton(this, 'PULAR', () => this.skip(), 100);
 
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (this.skipButton.containsPointer(pointer)) return;

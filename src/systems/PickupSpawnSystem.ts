@@ -360,7 +360,6 @@ export class PickupSpawnSystem {
     }
 
     DebugSessionLogger.getInstance().log('ALTAR', 'INFO', 'Altar de Ascensão completado 100%! Abrindo seleção suprema...');
-    this.scene.cameras.main.flash(300, 255, 230, 0);
     this.scene.physics.pause();
     this.scene.scene.pause();
 

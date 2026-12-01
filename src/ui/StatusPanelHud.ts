@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { STATUS_PANEL_THEME } from '../config/theme';
+import { pixelFillRoundedRect, pixelStrokeRoundedRect, pixelFillCircle, pixelStrokeCircle } from './pixelFrame';
 
 /** O que o painel lê do personagem jogável a cada quadro. */
 export interface IStatusPanelPlayer {
@@ -107,7 +108,7 @@ export class StatusPanelHud {
     const m = FRAME_ART.medallion;
     const medallionBg = ui.add.graphics();
     medallionBg.fillStyle(STATUS_PANEL_THEME.medallionBg, 1);
-    medallionBg.fillCircle(m.x, m.y, m.r);
+    pixelFillCircle(medallionBg, m.x, m.y, m.r);
     this.portraitBase = {
       x: m.x - (PORTRAIT_FACE.x - 100) * PORTRAIT_FACE.scale,
       y: m.y - (PORTRAIT_FACE.y - 100) * PORTRAIT_FACE.scale,
@@ -120,7 +121,7 @@ export class StatusPanelHud {
     this.portrait.setMask(this.portraitMaskShape.createGeometryMask());
     const medallionRing = ui.add.graphics();
     medallionRing.lineStyle(3, STATUS_PANEL_THEME.medallionRing, 1);
-    medallionRing.strokeCircle(m.x, m.y, m.r);
+    pixelStrokeCircle(medallionRing, m.x, m.y, m.r);
 
     const charNameTexture = ui.textures.exists(`ui-char-name-${characterId}`) ? `ui-char-name-${characterId}` : 'ui-char-name-nixy';
     this.charNameImage = ui.add.image(FRAME_ART.nameCenter.x, FRAME_ART.nameCenter.y, charNameTexture);
@@ -215,9 +216,9 @@ export class StatusPanelHud {
     const g = this.levelPlaque;
     g.clear();
     g.fillStyle(STATUS_PANEL_THEME.levelPlaque, 1);
-    g.fillRoundedRect(x, y, w, h, 4);
+    pixelFillRoundedRect(g, x, y, w, h, 4);
     g.lineStyle(1, STATUS_PANEL_THEME.levelPlaqueBorder, 1);
-    g.strokeRoundedRect(x, y, w, h, 4);
+    pixelStrokeRoundedRect(g, x, y, w, h, 4);
   }
 
   /** Rosto troca para a arte de dano, fica vermelho e treme enquanto a heroína está ferida. */

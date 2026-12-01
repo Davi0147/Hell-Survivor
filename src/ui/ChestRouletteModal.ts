@@ -117,8 +117,8 @@ export class ChestRouletteModal {
     const descText = s.add.text(cx, cy + slot * 1.25, '', {
       fontFamily: FONTS.body, fontSize: font(0.12), color: TH.desc, align: 'center', wordWrap: { width: Math.min(width - 60, stripW) },
     }).setOrigin(0.5, 0).setVisible(false);
-    const collectPrompt = s.add.text(cx, cy + slot * 1.9, '[ COLETAR BÊNÇÃO ]', {
-      fontFamily: FONTS.body, fontSize: font(0.15), color: TH.collect, stroke: TH.stroke, strokeThickness: 2,
+    const collectPrompt = s.add.text(cx, cy + slot * 1.9, '▶ COLETAR BÊNÇÃO', {
+      fontFamily: FONTS.body, fontSize: font(0.15), color: TH.collect, stroke: TH.stroke, strokeThickness: 4,
     }).setOrigin(0.5).setVisible(false).setInteractive({ useHandCursor: true });
     const keyHint = new InputHint(s, cx, cy + slot * 2.15, ['advance', { text: 'COLETAR' }], {
       glyphHeight: 20, fontSize: 9, align: 'center',

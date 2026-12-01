@@ -5,6 +5,7 @@ import { STORAGE_KEYS } from './config/storageKeys';
 import { initPWAInstallPrompt } from './systems/PWAInstallPrompt';
 import { installCrashGuard } from './systems/CrashGuard';
 import { installPhaserPatches } from './systems/phaserPatches';
+import { readTestMuteFlag } from './systems/SoundManager';
 
 /**
  * Área onde o jogo cabe de verdade: o contêiner (já sem notch e cantos) ou, se ele ainda não
@@ -78,6 +79,7 @@ async function bootstrap() {
   const game = new Phaser.Game(createGameConfig(startWidth, useCanvas));
   installCrashGuard(game);
   watchWebglContextLoss(game);
+  if (readTestMuteFlag()) game.sound.mute = true;
   (window as Window & { __PHASER_GAME__?: Phaser.Game }).__PHASER_GAME__ = game;
   initPWAInstallPrompt();
 
@@ -268,9 +270,10 @@ function showUpdateBanner(worker: ServiceWorker): void {
     width: calc(100% - 32px);
     max-width: 330px;
     background: rgba(24, 2, 8, 0.96);
-    border: 2px solid #ff0055;
-    box-shadow: 0 0 24px rgba(255, 0, 85, 0.45), 0 0 10px rgba(243, 209, 122, 0.3), 0 8px 32px rgba(0, 0, 0, 0.85);
-    border-radius: 8px;
+    /* Pixel art: borda grossa reta e sombra dura (sem brilho nem cantos redondos) */
+    border: 4px solid #f3d17a;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.85);
+    border-radius: 0;
     padding: 14px 18px;
     display: flex;
     flex-direction: column;
@@ -281,7 +284,6 @@ function showUpdateBanner(worker: ServiceWorker): void {
     font-family: 'Silkscreen', monospace, sans-serif;
     color: #ffffff;
     box-sizing: border-box;
-    backdrop-filter: blur(4px);
   `;
 
   const title = document.createElement('div');
@@ -316,14 +318,14 @@ function showUpdateBanner(worker: ServiceWorker): void {
   reloadButton.style.cssText = `
     flex: 1;
     max-width: 140px;
-    background: linear-gradient(180deg, #ff0055 0%, #720012 100%);
-    border: 1px solid #f3d17a;
+    background: #720012;
+    border: 3px solid #f3d17a;
     color: #ffffff;
     font-family: 'Silkscreen', monospace;
     font-size: 9px;
     font-weight: bold;
     padding: 8px 12px;
-    border-radius: 6px;
+    border-radius: 0;
     cursor: pointer;
     letter-spacing: 0.5px;
   `;
@@ -341,14 +343,14 @@ function showUpdateBanner(worker: ServiceWorker): void {
   dismissButton.style.cssText = `
     flex: 1;
     max-width: 110px;
-    background: linear-gradient(180deg, #3b0764 0%, #240046 100%);
-    border: 1px solid rgba(243, 209, 122, 0.45);
+    background: #240046;
+    border: 3px solid rgba(243, 209, 122, 0.45);
     color: #e2d9f3;
     font-family: 'Silkscreen', monospace;
     font-size: 9px;
     font-weight: bold;
     padding: 8px 12px;
-    border-radius: 6px;
+    border-radius: 0;
     cursor: pointer;
     letter-spacing: 0.5px;
   `;

@@ -221,7 +221,7 @@ export function getAvailableUpgrades(player: BaseCharacter, gameScene: UpgradeGa
       cardNameColor: C_SPEED,
       levelLabel: `BÔNUS: +${player.bonusSpeedPercent + 15}%`,
       glowColor: 0x38bdf8,
-      description: '+15% Velocidade\n\nPassos e sprint acelerados para escapar de enxames.',
+      description: '+15% Velocidade\n\nPassos e corrida acelerados para escapar de enxames.',
       richLines: [
         [{ text: 'GANHE ', color: C_WHITE }, { text: '+15% VELOCIDADE', color: C_SPEED }],
         [{ text: 'DE MOVIMENTO E CORRIDA', color: C_WHITE }],
@@ -246,7 +246,7 @@ export function getAvailableUpgrades(player: BaseCharacter, gameScene: UpgradeGa
       richLines: [
         [{ text: 'RECEBA ', color: C_WHITE }, { text: '+30 ESTAMINA', color: C_SPEED }],
         [{ text: 'E ', color: C_WHITE }, { text: '+20% RECARGA', color: C_SPEED }, { text: ' DE', color: C_WHITE }],
-        [{ text: 'FÔLEGO NO SPRINT', color: C_WHITE }]
+        [{ text: 'FÔLEGO AO CORRER', color: C_WHITE }]
       ],
       apply: (p) => {
         p.maxStamina += 30;
@@ -473,7 +473,7 @@ export function getAvailableUpgrades(player: BaseCharacter, gameScene: UpgradeGa
       badgeColor: FX_COLORS.frenzyAura,
       icon: 'SEDE',
       rarity: 'uncommon',
-      cardName: 'SEDE SANGUE',
+      cardName: 'SEDE DE SANGUE',
       cardNameColor: C_DAMAGE,
       levelLabel: `NÍVEL ${nextLvl}/${BLOODTHIRST_BALANCE.maxCards}`,
       glowColor: FX_COLORS.frenzyAura,

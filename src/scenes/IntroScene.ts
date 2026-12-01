@@ -196,7 +196,7 @@ export class IntroScene extends Phaser.Scene {
     });
 
     // 6. Botão de Pular no canto superior direito (grande no celular)
-    this.skipButton = new SkipButton(this, 'PULAR INTRO', () => this.skipIntro(), 100);
+    this.skipButton = new SkipButton(this, 'PULAR', () => this.skipIntro(), 100);
 
     // 7. Controles de Avanço (Clique, Espaço, Enter, ESC, Toque)
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {

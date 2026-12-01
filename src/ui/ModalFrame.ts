@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { MODAL_THEME } from '../config/theme';
+import { pixelFillRoundedRect, pixelStrokeRoundedRect } from './pixelFrame';
 
 export interface ModalFrameOptions {
   depth: number;
@@ -29,7 +30,7 @@ export interface ModalFrameResult {
 
 /**
  * Constrói a moldura gótica compartilhada (container + backdrop bloqueante + painel de borda dupla)
- * usada pelos modais da UIScene (PauseMenu, GameOverModal, ChapterVictoryModal).
+ * usada pelos modais da UIScene (PauseMenu).
  * Mantém um único ponto de estilo lendo de MODAL_THEME em src/config/theme.ts.
  */
 export function createModalFrame(
@@ -58,7 +59,7 @@ export function createModalFrame(
 
   const g = scene.add.graphics();
   g.fillStyle(options.panelFill, options.panelAlpha ?? 0.98);
-  g.fillRoundedRect(
+  pixelFillRoundedRect(g, 
     panelX - panelW / 2,
     panelY - panelH / 2,
     panelW,
@@ -66,7 +67,7 @@ export function createModalFrame(
     options.outerRadius ?? 14
   );
   g.lineStyle(options.outerBorderWidth ?? 3, options.outerBorderColor, 1);
-  g.strokeRoundedRect(
+  pixelStrokeRoundedRect(g, 
     panelX - panelW / 2,
     panelY - panelH / 2,
     panelW,
@@ -78,7 +79,7 @@ export function createModalFrame(
     options.innerBorderColor,
     options.innerBorderAlpha ?? 0.6
   );
-  g.strokeRoundedRect(
+  pixelStrokeRoundedRect(g, 
     panelX - panelW / 2 + 4,
     panelY - panelH / 2 + 4,
     panelW - 8,

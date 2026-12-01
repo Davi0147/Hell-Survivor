@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { RadarPlayer, RadarWorld } from './radarTypes';
 import { FX_COLORS, TALISMAN_THEME } from '../config/theme';
+import { pixelFillRoundedRect, pixelStrokeRoundedRect } from './pixelFrame';
 
 /** Tipo de alvo: muda as cores da seta. */
 type EdgeKind = 'boss' | 'altar' | 'thief' | 'talisman';
@@ -133,9 +134,9 @@ export class AltarEdgeIndicator {
     const badgeW = isThief ? 76 : isBossAltar ? 48 : 44;
     const badgeH = 20;
     g.fillStyle(isTalisman ? TALISMAN_THEME.edgeBadge : isThief ? FX_COLORS.thiefBadgeFill : isBossAltar ? 0x1a0509 : 0x0e0206, 0.94);
-    g.fillRoundedRect(-badgeW / 2, -badgeH / 2, badgeW, badgeH, 4);
+    pixelFillRoundedRect(g, -badgeW / 2, -badgeH / 2, badgeW, badgeH, 4);
     g.lineStyle(1.5, isTalisman ? TALISMAN_THEME.radarRing : isThief ? FX_COLORS.thiefArrowBorder : isBossAltar ? 0xff7700 : 0xffe600, 0.95);
-    g.strokeRoundedRect(-badgeW / 2, -badgeH / 2, badgeW, badgeH, 4);
+    pixelStrokeRoundedRect(g, -badgeW / 2, -badgeH / 2, badgeW, badgeH, 4);
 
     // Onde a direção do alvo cruza a borda da plaquinha
     const edge = Math.min(Math.abs(badgeW / 2 / (cos || 0.0001)), Math.abs(badgeH / 2 / (sin || 0.0001))) + 3;

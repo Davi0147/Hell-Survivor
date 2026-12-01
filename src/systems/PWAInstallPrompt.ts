@@ -71,10 +71,12 @@ function createAndShowBanner(type: 'native' | 'ios'): void {
     transform: translateX(-50%) translateY(-120%);
     width: calc(100% - 28px);
     max-width: 440px;
-    background: linear-gradient(135deg, rgba(24, 4, 10, 0.96) 0%, rgba(10, 1, 4, 0.98) 100%);
-    border: 2px solid #ff2a55;
-    box-shadow: 0 0 24px rgba(255, 42, 85, 0.45), 0 10px 30px rgba(0, 0, 0, 0.8);
-    border-radius: 10px;
+    /* Pixel art: borda grossa reta, sombra dura sem desfoque, sem cantos redondos */
+    background: rgba(24, 4, 10, 0.97);
+    border: 4px solid #f3d17a;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.85);
+    border-radius: 0;
+    image-rendering: pixelated;
     padding: 12px 14px;
     display: flex;
     align-items: center;
@@ -93,10 +95,10 @@ function createAndShowBanner(type: 'native' | 'ios'): void {
   iconImg.style.cssText = `
     width: 46px;
     height: 46px;
-    border-radius: 8px;
-    border: 1px solid #f3d17a;
+    border-radius: 0;
+    border: 2px solid #f3d17a;
     flex-shrink: 0;
-    box-shadow: 0 0 10px rgba(243, 209, 122, 0.3);
+    image-rendering: pixelated;
   `;
 
   // Textos explicativos
@@ -136,20 +138,23 @@ function createAndShowBanner(type: 'native' | 'ios'): void {
   // Botão de ação (Instalar ou Entendi)
   const actionBtn = document.createElement('button');
   actionBtn.style.cssText = `
-    background: linear-gradient(180deg, #ff2a55 0%, #aa002b 100%);
-    border: 1px solid #ff7b95;
+    background: #aa002b;
+    border: 3px solid #f3d17a;
     color: #ffffff;
     font-family: 'Silkscreen', monospace;
     font-size: 9px;
     font-weight: bold;
     padding: 8px 10px;
-    border-radius: 6px;
+    border-radius: 0;
     cursor: pointer;
     flex-shrink: 0;
-    box-shadow: 0 2px 8px rgba(255, 42, 85, 0.4);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.85);
     letter-spacing: 0.5px;
   `;
   actionBtn.innerText = type === 'ios' ? 'ENTENDI' : 'INSTALAR';
+  // Aperto visível: o botão afunda na sombra dura
+  actionBtn.onpointerdown = () => { actionBtn.style.transform = 'translateY(3px)'; actionBtn.style.boxShadow = 'none'; };
+  actionBtn.onpointerup = actionBtn.onpointerleave = () => { actionBtn.style.transform = ''; actionBtn.style.boxShadow = '0 3px 0 rgba(0, 0, 0, 0.85)'; };
 
   actionBtn.onclick = async () => {
     if (type === 'native' && deferredPrompt) {
@@ -171,12 +176,14 @@ function createAndShowBanner(type: 'native' | 'ios'): void {
 
   // Botão de Fechar discreto
   const closeBtn = document.createElement('button');
-  closeBtn.innerText = '✕';
+  closeBtn.innerText = 'X';
   closeBtn.style.cssText = `
     background: transparent;
     border: none;
-    color: #887;
-    font-size: 13px;
+    color: #f3d17a;
+    font-family: 'Silkscreen', monospace;
+    font-weight: bold;
+    font-size: 14px;
     cursor: pointer;
     padding: 2px 4px;
     margin-left: -4px;

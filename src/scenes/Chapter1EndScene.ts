@@ -380,7 +380,7 @@ export class Chapter1EndScene extends Phaser.Scene {
   }
 
   private setupSkipButton(): void {
-    this.skipButton = new SkipButton(this, 'PULAR CENA', () => this.skipScene(), 60);
+    this.skipButton = new SkipButton(this, 'PULAR', () => this.skipScene(), 60);
   }
 
   private setupInputs(): void {

@@ -92,7 +92,6 @@ vi.mock('../ui/InputHint', () => ({
 import { createModalFrame } from '../ui/ModalFrame';
 import { PauseMenu, IPauseGameScene, IPauseMenuHost } from '../ui/PauseMenu';
 import { GameOverModal, IGameOverModalHost } from '../ui/GameOverModal';
-import { ChapterVictoryModal, IChapterVictoryModalHost } from '../ui/ChapterVictoryModal';
 import { MODAL_THEME } from '../config/theme';
 import { SoundManager } from '../systems/SoundManager';
 import { GamepadManager } from '../systems/GamepadManager';
@@ -161,6 +160,8 @@ function createFakeHost() {
       })),
       image: vi.fn(() => ({
         setDisplaySize: vi.fn().mockReturnThis(),
+        setScale: vi.fn().mockReturnThis(),
+        setPosition: vi.fn().mockReturnThis(),
         setOrigin: vi.fn().mockReturnThis(),
         setTint: vi.fn().mockReturnThis(),
         setTintFill: vi.fn().mockReturnThis(),
@@ -243,7 +244,7 @@ function createFakeHost() {
   };
 
   return {
-    host: host as unknown as IPauseMenuHost & IGameOverModalHost & IChapterVictoryModalHost,
+    host: host as unknown as IPauseMenuHost & IGameOverModalHost,
     rawHost: host,
     zones,
     texts,
@@ -272,7 +273,7 @@ function createFakeGameScene(): IPauseGameScene {
   };
 }
 
-describe('Pacote UI — ModalFrame, PauseMenu, GameOverModal e ChapterVictoryModal', () => {
+describe('Pacote UI — ModalFrame, PauseMenu, GameOverModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     const nav = GamepadManager.getInstance().getMenuNavigation({} as never);
@@ -417,28 +418,4 @@ describe('Pacote UI — ModalFrame, PauseMenu, GameOverModal e ChapterVictoryMod
     expect(onRetry).not.toHaveBeenCalled();
   });
 
-  it('ChapterVictoryModal: oculta HUD, exibe alerta no botão Próximo Capítulo e aciona callback de Voltar ao Menu', () => {
-    const { host, rawHost, zones } = createFakeHost();
-    const modal = new ChapterVictoryModal(host);
-    const onMenu = vi.fn();
-
-    modal.show({ kills: 200, level: 14, timeSec: 420, soulsEarned: 75 }, onMenu);
-
-    expect(rawHost.setHUDVisible).toHaveBeenCalledWith(false);
-    expect(zones.length).toBe(2);
-
-    // Clique no botão 1 (Próximo Capítulo)
-    zones[0].handlers.pointerdown();
-    expect(rawHost.showWaveAlert).toHaveBeenCalledWith(
-      'Capítulo 2 em desenvolvimento nas próximas atualizações!',
-      3000
-    );
-
-    // Clique no botão 2 (Voltar ao Menu)
-    zones[1].handlers.pointerdown();
-    expect(onMenu).toHaveBeenCalledTimes(1);
-
-    modal.destroy();
-    expect(modal.container).toBeUndefined();
-  });
 });

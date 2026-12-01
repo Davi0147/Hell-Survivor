@@ -15,7 +15,6 @@ import { STORAGE_KEYS } from '../config/storageKeys';
 import { AutoPlayTestAgent } from '../systems/AutoPlayTestAgent';
 import { PauseMenu, IPauseGameScene, IPauseMenuHost } from '../ui/PauseMenu';
 import { GameOverModal, GameOverStats, IGameOverModalHost } from '../ui/GameOverModal';
-import { ChapterVictoryModal, ChapterVictoryStats, IChapterVictoryModalHost } from '../ui/ChapterVictoryModal';
 import { ChestRouletteModal, IChestRouletteGameScene } from '../ui/ChestRouletteModal';
 import { TalismanRevealModal, type ITalismanRevealGameScene } from '../ui/TalismanRevealModal';
 import type { TalismanDef } from '../systems/TalismanCatalog';
@@ -33,7 +32,7 @@ import { HUD_COUNTER_THEME } from '../config/theme';
 
 export class UIScene
   extends Phaser.Scene
-  implements IPauseMenuHost, IGameOverModalHost, IChapterVictoryModalHost
+  implements IPauseMenuHost, IGameOverModalHost
 {
   // Sistema de Diálogos Estilo Persona 5
   private dialogueSystem!: DialogueSystem;
@@ -48,7 +47,6 @@ export class UIScene
   // Componentes de Modais Extraídos (Pacote UI)
   public pauseMenu!: PauseMenu;
   public gameOverModal!: GameOverModal;
-  public chapterVictoryModal!: ChapterVictoryModal;
 
   // Estado e Container de Pausa / Sandbox (Fachadas de Contrato)
   public get isPaused(): boolean {
@@ -98,6 +96,8 @@ export class UIScene
 
   // Legenda de controles com ícones de botão (troca sozinha entre teclado e controle)
   private controlsHint!: InputHint;
+  /** Tela por cima da HUD com dicas próprias (cartas de nível): a legenda some para não vazar. */
+  public controlsHintSuppressed = false;
   private keyEsc?: Phaser.Input.Keyboard.Key;
 
   // Radar tático (canto superior esquerdo)
@@ -132,6 +132,7 @@ export class UIScene
     this.hudElements = [];
     this.sandboxPanel = undefined;
     this.idlePressureHud = undefined;
+    this.controlsHintSuppressed = false;
   }
 
   create(): void {
@@ -140,7 +141,6 @@ export class UIScene
 
     this.pauseMenu = new PauseMenu(this);
     this.gameOverModal = new GameOverModal(this);
-    this.chapterVictoryModal = new ChapterVictoryModal(this);
 
     this.chestRoulette = new ChestRouletteModal(this);
     this.talismanReveal = new TalismanRevealModal(this);
@@ -242,7 +242,7 @@ export class UIScene
     const dashAllowed = isDashAllowed(gsForDash?.gameMode ?? 'story', MetaProgressManager.getInstance().isDashUnlocked());
     this.controlsHint = new InputHint(this, 30, height - 26, [
       'move', { text: 'Mover' },
-      'sprint', { text: 'Sprint' },
+      'sprint', { text: 'Correr' },
       ...(dashAllowed ? (['dash', { text: 'Esquiva' }] as const) : []),
       'ultimate', { text: 'Suprema' },
       'pause', { text: 'Pausa' },
@@ -314,7 +314,6 @@ export class UIScene
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.pauseMenu?.destroy();
       this.gameOverModal?.destroy();
-      this.chapterVictoryModal?.destroy();
       this.announcer?.destroy();
       if (this.keyEsc) {
         this.keyEsc.removeAllListeners();
@@ -534,13 +533,6 @@ export class UIScene
     this.talismanReveal.show(def, gameScene, onCollected);
   }
 
-  public showChapterVictoryModal(stats: ChapterVictoryStats, onReturnToMenu: () => void): void {
-    if (!this.chapterVictoryModal) {
-      this.chapterVictoryModal = new ChapterVictoryModal(this);
-    }
-    this.chapterVictoryModal.show(stats, onReturnToMenu);
-  }
-
   public formatTime(totalSec: number): string {
     const mins = Math.floor(totalSec / 60);
     const secs = totalSec % 60;
@@ -645,6 +637,6 @@ export class UIScene
   private updateControlsHint(): void {
     if (!this.controlsHint) return;
     const isTouch = this.touchControls?.isActive || this.touchControls?.forceEnabled;
-    this.controlsHint.container.setAlpha(isTouch ? 0 : 1);
+    this.controlsHint.container.setAlpha(isTouch || this.controlsHintSuppressed ? 0 : 1);
   }
 }

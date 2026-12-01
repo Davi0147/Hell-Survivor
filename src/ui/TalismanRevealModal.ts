@@ -13,6 +13,8 @@ import {
   type TalismanRarity,
 } from '../systems/talismanRules';
 import type { TalismanDef } from '../systems/TalismanCatalog';
+import { InputHint } from './InputHint';
+import { fillPixelDisc } from './pixelFrame';
 
 /** O que a tela do talismã usa da GameScene: pausar, retomar e a imunidade curta de saída. */
 export interface ITalismanRevealGameScene {
@@ -78,7 +80,15 @@ export class TalismanRevealModal {
     modal.add(title);
 
     // Brilho atrás da pedra (cresce com a raridade) e raios girando nas épicas e lendárias
-    const aura = s.add.circle(cx, pivotY + gemDist, size * 0.3, th.rarity.common.color, 0.18).setBlendMode(Phaser.BlendModes.ADD);
+    // Disco em blocos de pixel (círculo liso destoava da arte); redesenhado a cada raridade
+    const aura = s.add.graphics({ x: cx, y: pivotY + gemDist }).setBlendMode(Phaser.BlendModes.ADD);
+    const auraBlock = Math.max(3, Math.round(size / 64));
+    const paintAura = (color: number, alpha: number, radius: number): void => {
+      aura.clear();
+      aura.fillStyle(color, alpha);
+      fillPixelDisc(aura, radius, auraBlock);
+    };
+    paintAura(th.rarity.common.color, 0.18, size * 0.3);
     const rays = s.add.graphics({ x: cx, y: pivotY + gemDist }).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     modal.add([aura, rays]);
     s.tweens.add({ targets: aura, scale: { from: 0.92, to: 1.08 }, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -91,11 +101,16 @@ export class TalismanRevealModal {
       fontFamily: FONTS.body, fontSize: px(0.075), color: th.rarity.common.text, stroke: th.textStroke, strokeThickness: 5,
     }).setOrigin(0.5, 0);
     // Preso pelo topo: a descrição de várias linhas cresce para baixo, sem cobrir a raridade
-    const hint = s.add.text(cx, pivotY + size * 1.13, 'TOQUE NO TALISMÃ!', {
+    const hint = s.add.text(cx, pivotY + size * 1.13, 'REVELE O TALISMÃ!', {
       fontFamily: FONTS.body, fontSize: px(0.048), color: th.hint, stroke: th.textStroke, strokeThickness: 3,
     }).setOrigin(0.5, 0);
     modal.add([rarityText, hint]);
     const hintBlink = s.tweens.add({ targets: hint, alpha: 0.45, duration: 520, yoyo: true, repeat: -1 });
+    // Botão da ação no aparelho em uso (tecla, botão do controle ou toque): o texto não diz "toque"
+    const actionHint = new InputHint(s, cx, hint.y + hint.height + size * 0.08, ['advance', { text: 'REVELAR' }], {
+      glyphHeight: Math.max(18, Math.round(size * 0.075)), fontSize: Math.max(10, Math.round(size * 0.04)), align: 'center',
+    });
+    modal.add(actionHint.container);
 
     const state = createRevealState(def.rarity);
     let lockedUntil = s.time.now + cfg.tapLockMs;
@@ -117,7 +132,7 @@ export class TalismanRevealModal {
       const tier = rarityIndex(r);
       talisman.setTexture(this.artKey(look.art)).setDisplaySize(size, size);
       rarityText.setText(look.label).setColor(look.text);
-      aura.setFillStyle(look.color, 0.16 + tier * 0.08).setRadius(size * (0.3 + tier * 0.04));
+      paintAura(look.color, 0.16 + tier * 0.08, size * (0.3 + tier * 0.04));
       if (tier >= 3) {
         rays.setVisible(true).clear();
         rays.fillStyle(look.color, 0.14 + (tier - 3) * 0.08);
@@ -135,7 +150,8 @@ export class TalismanRevealModal {
       for (let i = 0; i < amount; i++) {
         const a = Math.random() * Math.PI * 2;
         const d = Phaser.Math.Between(size * 0.3, size * 0.8);
-        const p = s.add.circle(from.x, from.y, Phaser.Math.Between(2, 5), color, 1).setBlendMode(Phaser.BlendModes.ADD);
+        const side = Phaser.Math.Between(2, 5) * 2;
+        const p = s.add.rectangle(from.x, from.y, side, side, color, 1).setBlendMode(Phaser.BlendModes.ADD);
         modal.add(p);
         s.tweens.add({ targets: p, x: from.x + Math.cos(a) * d, y: from.y + Math.sin(a) * d, alpha: 0, scale: 0.2, duration: Phaser.Math.Between(380, 640), ease: 'Cubic.easeOut', onComplete: () => p.destroy() });
       }
@@ -159,7 +175,7 @@ export class TalismanRevealModal {
       s.cameras.main.flash(120 + tier * 40, (look.color >> 16) & 255, (look.color >> 8) & 255, look.color & 255);
       s.cameras.main.shake(100 + tier * 40, 0.002 + tier * 0.0015);
       burst(look.color, 10 + tier * 6);
-      hint.setText(tier >= 4 ? 'LENDÁRIA! TOQUE PARA ABRIR' : 'TOQUE DE NOVO!');
+      hint.setText(tier >= 4 ? 'LENDÁRIA! ABRA O TALISMÃ' : 'REVELE DE NOVO!');
       s.time.delayedCall(220 + tier * 30, () => { busy = false; });
     };
 
@@ -192,11 +208,13 @@ export class TalismanRevealModal {
       hint
         .setY(nameY + size * 0.17)
         .setAlpha(1)
-        .setText(`${def.description}\n\nTOQUE PARA RECEBER`)
+        .setText(def.description)
         .setAlign('center')
         .setWordWrapWidth(Math.min(width - 40, size * 1.6))
         .setColor(th.kindText);
-      s.tweens.add({ targets: [name, kind, hint], alpha: { from: 0, to: 1 }, duration: 260 });
+      actionHint.setText(1, 'RECEBER');
+      actionHint.container.setY(hint.y + hint.height + size * 0.08);
+      s.tweens.add({ targets: [name, kind, hint, actionHint.container], alpha: { from: 0, to: 1 }, duration: 260 });
     };
 
     const open = (): void => {

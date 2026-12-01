@@ -7,8 +7,10 @@ import { createModalFrame } from './ModalFrame';
 import { buildRunBonuses, describeRunMode, type IRunBonusEntry, type IRunBonusSource } from './pauseRunSummary';
 import { WEAPON_INFO } from '../config/pauseInfo';
 import { PauseDialog } from './PauseDialog';
+import { InputHint } from './InputHint';
 import { createGlowButton } from './pauseWidgets';
 import { PAUSE_MIDDLE, layoutPauseMiddle, type PauseMiddleLayout } from './pauseLayout';
+import { pixelFillRoundedRect, pixelStrokeRoundedRect, pixelFillCircle, pixelStrokeCircle } from './pixelFrame';
 
 /** Talismã que o jogador tem, como o menu de pausa mostra (toque abre a explicação). */
 export interface IPauseTalismanInfo {
@@ -78,8 +80,9 @@ const LAYOUT = {
   bonusHeaderY: 192,
   // Bônus, armas e talismãs: posições calculadas em pauseLayout.ts (PAUSE_MIDDLE)
   volumeHeaderY: PAUSE_MIDDLE.volumeHeaderY,
-  bgmY: 471,
-  sfxY: 503,
+  // Volume 8 px mais alto: o foco dourado dos botões encostava no − dos efeitos
+  bgmY: 463,
+  sfxY: 495,
   buttonsY: 552,
   buttonW: 220,
   buttonH: 63,
@@ -206,6 +209,11 @@ export class PauseMenu {
     this.buildTalismans(cx, top, gameScene, middle);
     this.buildVolumeRows(cx, top);
     this.buildActionButtons(cx, top, gameScene);
+    // Botões do aparelho em uso logo abaixo da moldura (a legenda da HUD fica escondida pelo véu)
+    // Começa à direita do cristal do meio da moldura (centralizada, o cristal cortava o texto)
+    this.add(new InputHint(this.host, cx + 56, top + LAYOUT.panelH + 30, [
+      'navigate', { text: 'ESCOLHER' }, 'confirm', { text: 'SELECIONAR' }, 'pause', { text: 'CONTINUAR' },
+    ], { glyphHeight: 18, fontSize: 9, align: 'left' }).container);
 
     this.updateVisualSelection();
   }
@@ -359,9 +367,9 @@ export class PauseMenu {
     } else {
       const plaque = this.host.add.graphics();
       plaque.fillStyle(t.titlePlaqueFill, 1);
-      plaque.fillRoundedRect(cx - pw / 2, top + LAYOUT.titleY - ph / 2, pw, ph, 10);
+      pixelFillRoundedRect(plaque, cx - pw / 2, top + LAYOUT.titleY - ph / 2, pw, ph, 10);
       plaque.lineStyle(2, t.innerBorderColor, 0.9);
-      plaque.strokeRoundedRect(cx - pw / 2, top + LAYOUT.titleY - ph / 2, pw, ph, 10);
+      pixelStrokeRoundedRect(plaque, cx - pw / 2, top + LAYOUT.titleY - ph / 2, pw, ph, 10);
       this.add(plaque);
     }
 
@@ -462,7 +470,7 @@ export class PauseMenu {
       const x = left + i * slot + slot / 2;
       const box = this.cellBox(x - rowH / 2, y - rowH / 2, rowH, rowH);
       box.lineStyle(1.5, tal.rarityColor, 1);
-      box.strokeRoundedRect(x - rowH / 2, y - rowH / 2, rowH, rowH, 6);
+      pixelStrokeRoundedRect(box, x - rowH / 2, y - rowH / 2, rowH, rowH, 6);
       this.add(box);
       this.addFittedIcon(x, y, tal.iconKey, rowH - 6);
       this.addInfoHotspot(x, y, rowH, rowH, (c) => this.dialog.openInfo(c, tal.iconKey, tal.name, tal.subtitle, tal.description));
@@ -551,7 +559,7 @@ export class PauseMenu {
       if (this.dialog.isOpen) return;
       hl.clear();
       hl.lineStyle(2, t.innerBorderColor, 1);
-      hl.strokeRoundedRect(cx - w / 2, cy - h / 2, w, h, 6);
+      pixelStrokeRoundedRect(hl, cx - w / 2, cy - h / 2, w, h, 6);
     });
     zone.on('pointerout', () => hl.clear());
     zone.on('pointerdown', () => {
@@ -604,9 +612,9 @@ export class PauseMenu {
     const t = MODAL_THEME.pause;
     const g = this.host.add.graphics();
     g.fillStyle(t.cellFill, 0.95);
-    g.fillRoundedRect(x, y, w, h, 6);
+    pixelFillRoundedRect(g, x, y, w, h, 6);
     g.lineStyle(1, t.cellBorder, 1);
-    g.strokeRoundedRect(x, y, w, h, 6);
+    pixelStrokeRoundedRect(g, x, y, w, h, 6);
     return g;
   }
 
@@ -650,14 +658,14 @@ export class PauseMenu {
       pct.setText(`${Math.round(vol * 100)}%`);
       bar.clear();
       bar.fillStyle(t.barTrackFill, 1);
-      bar.fillRoundedRect(barX, y - barH / 2, barW, barH, 4);
+      pixelFillRoundedRect(bar, barX, y - barH / 2, barW, barH, 4);
       if (vol > 0) {
         bar.fillStyle(colorNum, 1);
-        bar.fillRoundedRect(barX, y - barH / 2, Math.max(8, barW * vol), barH, 4);
+        pixelFillRoundedRect(bar, barX, y - barH / 2, Math.max(8, barW * vol), barH, 4);
       }
       const selected = this.pauseSelectedRow === rowIndex;
       bar.lineStyle(selected ? 2.5 : 1.5, selected ? COLORS.white : t.cellBorder, 1);
-      bar.strokeRoundedRect(barX, y - barH / 2, barW, barH, 4);
+      pixelStrokeRoundedRect(bar, barX, y - barH / 2, barW, barH, 4);
     };
     redraw();
 
@@ -712,9 +720,9 @@ export class PauseMenu {
     const render = (hover: boolean) => {
       bg.clear();
       bg.fillStyle(hover ? t.stepperHoverFill : t.stepperIdleFill, 1);
-      bg.fillCircle(x, y, 13);
+      pixelFillCircle(bg, x, y, 13);
       bg.lineStyle(1.5, hover ? COLORS.white : t.outerBorderColor, 1);
-      bg.strokeCircle(x, y, 13);
+      pixelStrokeCircle(bg, x, y, 13);
     };
     render(false);
     this.add(bg);

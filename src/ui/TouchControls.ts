@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { FX_COLORS, TOUCH_THEME } from '../config/theme';
+import { fillPixelRing } from './pixelFrame';
 import type { HudLayout } from '../config/hudLayout';
 
 /** Distância mínima do analógico até a borda da tela (px de jogo). */
@@ -172,11 +173,13 @@ export class TouchControls {
   private drawRings(): void {
     const g = this.rings;
     g.clear();
-    g.lineStyle(TOUCH_THEME.ringWidth, TOUCH_THEME.ring, TOUCH_THEME.ringAlpha);
-    g.strokeCircle(this.sprintBtnX, this.sprintBtnY, this.SPRINT_RADIUS);
-    g.strokeCircle(this.dashBtnX, this.dashBtnY, this.DASH_RADIUS);
-    g.strokeCircle(this.ultBtnX, this.ultBtnY, this.ULT_RADIUS);
-    g.strokeCircle(this.pauseBtnX, this.pauseBtnY, this.PAUSE_SIZE / 2);
+    // Anel em blocos de pixel (o traço liso de círculo destoava da arte dos botões)
+    g.fillStyle(TOUCH_THEME.ring, TOUCH_THEME.ringAlpha);
+    const t = Math.max(3, TOUCH_THEME.ringWidth);
+    fillPixelRing(g, this.sprintBtnX, this.sprintBtnY, this.SPRINT_RADIUS + t / 2, t, t);
+    fillPixelRing(g, this.dashBtnX, this.dashBtnY, this.DASH_RADIUS + t / 2, t, t);
+    fillPixelRing(g, this.ultBtnX, this.ultBtnY, this.ULT_RADIUS + t / 2, t, t);
+    fillPixelRing(g, this.pauseBtnX, this.pauseBtnY, this.PAUSE_SIZE / 2 + t / 2, t, t);
   }
 
   /** O analógico fica apagado parado e acende enquanto o dedo está nele. */

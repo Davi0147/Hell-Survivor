@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { FONTS, COLORS, MODAL_THEME } from '../config/theme';
 import { SoundManager } from '../systems/SoundManager';
 import { createGlowButton, type IGlowButton, type IGlowButtonStyle } from './pauseWidgets';
+import { pixelFillRoundedRect, pixelStrokeRoundedRect, pixelFillCircle, pixelStrokeCircle } from './pixelFrame';
 
 export interface IDialogButton extends IGlowButtonStyle {
   onClick: () => void;
@@ -37,9 +38,9 @@ export class PauseDialog {
     const iconY = top + 62;
     const ring = this.host.add.graphics();
     ring.fillStyle(t.cellFill, 1);
-    ring.fillCircle(cx, iconY, 44);
+    pixelFillCircle(ring, cx, iconY, 44);
     ring.lineStyle(2, t.innerBorderColor, 1);
-    ring.strokeCircle(cx, iconY, 44);
+    pixelStrokeCircle(ring, cx, iconY, 44);
     popup.add(ring);
     if (this.host.textures?.exists(iconKey)) {
       // Cabe em 72x72 sem esticar (os ícones dos talismãs não são quadrados)
@@ -142,11 +143,11 @@ export class PauseDialog {
 
     const box = this.host.add.graphics();
     box.fillStyle(t.panelFill, 1);
-    box.fillRoundedRect(cx - w / 2, top, w, h, 12);
+    pixelFillRoundedRect(box, cx - w / 2, top, w, h, 12);
     box.lineStyle(3, t.outerBorderColor, 1);
-    box.strokeRoundedRect(cx - w / 2, top, w, h, 12);
+    pixelStrokeRoundedRect(box, cx - w / 2, top, w, h, 12);
     box.lineStyle(1.5, t.innerBorderColor, 0.6);
-    box.strokeRoundedRect(cx - w / 2 + 5, top + 5, w - 10, h - 10, 9);
+    pixelStrokeRoundedRect(box, cx - w / 2 + 5, top + 5, w - 10, h - 10, 9);
     popup.add(box);
     popup.add(this.host.add.zone(cx, cy, w, h).setInteractive()); // clicar na caixa não fecha
 
@@ -156,9 +157,9 @@ export class PauseDialog {
     const drawX = (hover: boolean): void => {
       xBg.clear();
       xBg.fillStyle(hover ? t.btnRestartBorder : t.btnRestartBg, 1);
-      xBg.fillCircle(xx, xy, 15);
+      pixelFillCircle(xBg, xx, xy, 15);
       xBg.lineStyle(2, hover ? t.btnHoverBorder : t.btnRestartBorder, 1);
-      xBg.strokeCircle(xx, xy, 15);
+      pixelStrokeCircle(xBg, xx, xy, 15);
     };
     drawX(false);
     popup.add(xBg);

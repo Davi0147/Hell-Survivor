@@ -13,6 +13,24 @@ Conforme a **Regra 5 e Regra 14 de `AGENTS.md`**, novos elementos visuais devem 
 - Telas cheias (fim de partida, prêmios) usam só um **véu escuro sobre o jogo**, sem painel com moldura.
 - Exemplos: roleta do baú (só ícones e as duas setas do centro), Fim da Jornada, Re-rolar/Canalizar, rodapé do menu.
 
+## 0.1. Padrão único de UI (auditoria de 2026-12-01)
+
+Auditoria feita com um revisor cego (só via prints, sem acesso ao código) em três aparelhos: computador com teclado e mouse, computador com controle, e iPhone deitado.
+
+| Peça | Regra | Onde no código |
+|---|---|---|
+| Título de tela | Fonte pixel do menu (`FONTS.body`), caixa alta, dourado envelhecido com contorno vinho grosso. Fogo para altar/ascensão, sangue para derrota. Sem placa atrás. | `UI_TITLE` |
+| Seleção / foco | Texto cor de fogo, seta do menu (`ui-menu-arrow`) e um traço em pixel embaixo. O item ocioso fica em osso. Sem brilho borrado. | `UI_FOCUS`, `createOptionList` |
+| Apertar | O item afunda 2 px e escurece por ~110 ms antes da ação. Vale para mouse, toque, teclado e controle. | `MenuScene.pressItem`, `PixelOptionList` |
+| Botão com placa | Placa vinho em pixel, borda grossa em degrau; com foco, a borda fica dourada; desabilitado, apagado. | `drawPixelButton` |
+| Cantos e círculos | Nada de curva lisa: `pixelFillRoundedRect`, `pixelStrokeRoundedRect`, `pixelFillCircle`, `pixelStrokeCircle`, `fillPixelRing` e `fillPixelDisc` trocam as versões do Phaser. | `src/ui/pixelFrame.ts` |
+| Janelas | Véu escuro sobre a tela, com o conteúdo solto. A tela de trás (menu, saldo, rodapé) some. | `MenuScene.setMenuBehindVisible` |
+| Volume | Música em sangue, efeitos em fogo, igual no menu e na pausa. | `UI_VOLUME` |
+| Dicas de botão | Sempre `InputHint` do aparelho em uso. Texto neutro ("REVELAR", "COLETAR"), nunca "toque" fixo. | `InputHint` |
+| Celular | Janelas do menu crescem (`isTouchDevice` → zoom 1,45 ou ajuste à tela). | `MenuScene.modalZoom` |
+
+Cores proibidas em UI: ciano (`#00f5d4`), amarelo puro (`#ffd700`) como seleção e rosa-choque. A exceção é a cor de raridade em áreas pequenas.
+
 ## 1. Modelo de Entrada de Padrão
 
 Toda especificação de componente no Design System segue este esquema:

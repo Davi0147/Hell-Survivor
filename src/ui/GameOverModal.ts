@@ -171,9 +171,12 @@ export class GameOverModal {
       { label: 'MENU PRINCIPAL', x: cx + optGap },
     ];
     const underline = s.add.graphics();
-    const arrow = s.add.text(0, optY, '▶', {
-      fontFamily: FONTS.body, fontSize: px(16), color: t.optionActive, stroke: COLORS.strokeBlack, strokeThickness: 3,
-    }).setOrigin(1, 0.5);
+    // A mesma seta do menu principal (padrão único de seleção)
+    const arrow = s.textures.exists('ui-menu-arrow')
+      ? s.add.image(0, optY, 'ui-menu-arrow').setScale(0.75 * u).setOrigin(1, 0.5)
+      : s.add.text(0, optY, '▶', {
+        fontFamily: FONTS.body, fontSize: px(16), color: t.optionActive, stroke: COLORS.strokeBlack, strokeThickness: 3,
+      }).setOrigin(1, 0.5);
     // O balanço da seta é recriado a cada troca: um tween antigo puxava a seta de volta
     let arrowBob: Phaser.Tweens.Tween | null = null;
     const optTexts = options.map((o, i) => {

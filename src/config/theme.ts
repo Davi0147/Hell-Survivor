@@ -361,7 +361,8 @@ export const CHAPTER3_ENDING_THEME = {
 
 /** Controles de toque (celular): contorno dos botões e transparência do analógico. */
 export const TOUCH_THEME = {
-  ring: 0xffffff,
+  // Aro dourado do padrão de foco (era branco)
+  ring: 0xf3d17a,
   ringAlpha: 0.85,
   ringWidth: 3,
   joystickIdleAlpha: 0.4,
@@ -402,8 +403,9 @@ export const HUD_COUNTER_THEME = {
   kills: '#ffffff',
   souls: '#c084fc',
   xpTrack: 0x0c0407,
-  xpFill: 0x00f5d4,
-  xpShine: 0xb8fff3,
+  // Fogo-dourado: ciano ficava fora da paleta infernal
+  xpFill: 0xffb000,
+  xpShine: 0xffe9a8,
 } as const;
 
 /**
@@ -597,7 +599,8 @@ export const LYN_THEME = {
 
 /** Tela de cartas: as cartas fora de foco ficam um pouco escurecidas, então a selecionada se destaca. */
 export const CARD_FOCUS_THEME = {
-  unfocusedTint: 0xb8b8b8
+  // Escuro o bastante para o foco ler de longe no controle (0xb8 quase não se distinguia)
+  unfocusedTint: 0x7a6a72
 } as const;
 
 /** Barrinha da tela de cartas que enche enquanto a escolha está travada. */
@@ -635,10 +638,11 @@ export const MODAL_THEME = {
     sectionText: '#e08cff',
     emptyText: '#8f7aa3',
     evolvedText: '#ffd60a',
+    // Mesmas cores das Configurações do menu (UI_VOLUME): música em sangue, efeitos em fogo
     bgmColorHex: '#ff4d6d',
-    bgmColorNum: 0xff4d6d,
-    sfxColorHex: '#c77dff',
-    sfxColorNum: 0xc77dff,
+    bgmColorNum: 0xe11d48,
+    sfxColorHex: '#ffa200',
+    sfxColorNum: 0xff7b00,
     barTrackFill: 0x0b0208,
     stepperHoverFill: 0x6a1fa0,
     stepperIdleFill: 0x1c0b26,
@@ -683,17 +687,18 @@ export const MODAL_THEME = {
     veil: 0x07010a,
     veilAlpha: 0.9,
     vignette: 0x5a0014,
-    titleColor: '#ff0055',
-    titleStroke: '#2a0010',
+    // Vermelho-sangue do padrão (UI_TITLE.colorDanger), não rosa-choque
+    titleColor: '#e0182f',
+    titleStroke: '#150508',
     subtitleColor: '#e0aaff',
     subtitleStroke: '#100306',
     statValue: '#ffffff',
     statLabel: '#c59b27',
     statSub: '#a78bba',
     newRecordColor: '#ffd60a',
-    optionIdle: '#8a7a96',
-    optionActive: '#ffd60a',
-    optionUnderline: 0xffd60a,
+    optionIdle: '#d6c7b2',
+    optionActive: '#ffa200',
+    optionUnderline: 0xffa200,
   },
   victory: {
     backdropAlpha: 0.88,
@@ -720,6 +725,47 @@ export const MODAL_THEME = {
   }
 } as const;
 
+/**
+ * Padrão único de UI (auditoria de 2026-12-01, ver docs/DESIGN_SYSTEM.md §0.1).
+ * Título de tela: mesma fonte pixel do menu, dourado envelhecido com contorno vinho grosso.
+ * Seleção: texto laranja-fogo (o mesmo do menu), seta e um traço; ocioso em osso.
+ */
+export const UI_TITLE = {
+  font: FONTS.body,
+  color: '#f3d17a',
+  /** Telas de fogo/ascensão (altar). */
+  colorFire: '#ffa200',
+  /** Derrota. */
+  colorDanger: '#e0182f',
+  stroke: '#150508',
+  strokeThickness: 6,
+} as const;
+
+export const UI_FOCUS = {
+  textIdle: '#d6c7b2',
+  textActive: '#ffa200',
+  textDisabled: '#6e5a5f',
+  strokeIdle: '#150508',
+  strokeActive: '#4a0e00',
+  /** Traço/contorno em pixel da opção escolhida. */
+  outline: 0xf3d17a,
+  outlineNum: 0xffa200,
+  /** Fundo de botão em pixel art (vinho) e versão apertada. */
+  btnFill: 0x2a0710,
+  btnFillActive: 0x4a0e17,
+  btnFillPressed: 0x16030a,
+  btnBorder: 0x6e2d1d,
+  btnBorderActive: 0xf3d17a,
+} as const;
+
+/** Barras de volume (menu e pausa iguais): música em sangue, efeitos em fogo. */
+export const UI_VOLUME = {
+  musicNum: 0xe11d48,
+  musicHex: '#ff4d6d',
+  sfxNum: 0xff7b00,
+  sfxHex: '#ffa200',
+} as const;
+
 /** Aviso de erro na tela (CrashGuard): texto solto no canto, sem caixa. */
 export const CRASH_THEME = {
   text: '#ff4d6d',
@@ -730,14 +776,17 @@ export const CRASH_THEME = {
 /** Roleta do Baú do Abismo: só ícones correndo da direita para a esquerda e duas setas no centro. */
 export const CHEST_ROULETTE_THEME = {
   backdrop: 0x000000,
-  backdropAlpha: 0.8,
+  // Escuro o bastante para o clarão branco de inimigos atingidos (congelado na pausa) não aparecer
+  backdropAlpha: 0.9,
   pointer: 0xffd700,
-  header: '#ff4d6d',
-  headerDone: '#00f5d4',
+  // Mesmo título dourado das outras telas; ao sair o prêmio vira laranja-fogo (sem ciano)
+  header: '#f3d17a',
+  headerDone: '#ffa200',
   prizeName: '#ffe600',
   desc: '#e2e8f0',
-  collect: '#f3d17a',
-  collectHover: '#ffffff',
+  // Única opção da tela: já nasce com a cor de foco do padrão
+  collect: '#ffa200',
+  collectHover: '#f3d17a',
   stroke: '#000000',
 } as const;
 

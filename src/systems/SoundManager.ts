@@ -10,6 +10,14 @@ import * as cutsceneSfx from './audio/cutsceneSfx';
 import * as weaponSfx from './audio/weaponSfx';
 import * as talismanSfx from './audio/talismanSfx';
 
+export function readTestMuteFlag(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).get('mute') === '1';
+  } catch {
+    return false;
+  }
+}
+
 export class SoundManager {
   private static instance: SoundManager;
 
@@ -28,6 +36,9 @@ export class SoundManager {
   private lastHeartbeatTime: number = 0;
 
   private isAudioUnlocked: boolean = false;
+
+  /** `?mute=1` no link: silêncio total para testes, sem mexer no volume salvo do jogador. */
+  public readonly testMute: boolean = readTestMuteFlag();
 
   private constructor() {
     this.loadSavedVolumes();
@@ -265,6 +276,7 @@ export class SoundManager {
   }
 
   private getSfxOutput(): SfxOutput | undefined {
+    if (this.testMute) return undefined;
     const ctx = this.getAudioContext();
     if (!ctx) return undefined;
     return { ctx, out: this.sfxGainNode || ctx.destination, volume: this.sfxVolume };

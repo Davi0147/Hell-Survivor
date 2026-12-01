@@ -107,15 +107,15 @@ export const BLESSINGS_CATALOG: Record<BlessingId, BlessingConfig> = {
     description: 'Aumenta a velocidade de movimento em +4% e a Estamina Máxima em +10 por nível.',
     maxLevel: 5,
     costs: [20, 65, 220, 700, 2100],
-    statBonusPerLevel: '+4% Vel / +10 Estamina'
+    statBonusPerLevel: '+4% Vel +10 Fôlego'
   },
   reroll: {
     id: 'reroll',
     name: 'Sorte do Destino',
-    description: 'Concede cargas de Reroll para sortear novas opções de cartas ao subir de nível.',
+    description: 'Concede cargas de Re-rolar para sortear novas opções de cartas ao subir de nível.',
     maxLevel: 3,
     costs: [50, 250, 800],
-    statBonusPerLevel: '+1 Reroll por Partida'
+    statBonusPerLevel: '+1 Re-rolar'
   },
   revival: {
     id: 'revival',

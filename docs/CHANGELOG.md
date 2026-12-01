@@ -2,6 +2,31 @@
 
 Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e novas funcionalidades deste projeto são documentadas neste arquivo.
 
+## [Não publicado] — Interface padronizada em pixel art
+
+#### Resumo para o Jogador
+- **Todas as telas falam a mesma língua:** títulos dourados na fonte do menu, seleção com a seta do menu, texto cor de fogo e um traço embaixo, e nada de cantos arredondados lisos, brilhos borrados ou ciano.
+- **Configurações e Sair foram refeitas** no estilo do menu, sem caixa. Agora dá para ver o que está selecionado no teclado e no controle, e o volume se ajusta com ◀ ▶.
+- **Clicar em uma opção do menu faz o texto afundar** antes de abrir. Entrar no jogo escurece a tela em vez de dar um clarão branco.
+- **Altar de Bênçãos mais limpo e legível**, inclusive no celular. "UPGRADE" virou "MELHORAR" e há dica de botões embaixo.
+- **Subir de nível:** o fundo não fica mais amarelo (o clarão ficava congelado atrás das cartas). O título está em português, e no controle a carta escolhida aparece levantada.
+- **Talismã:** a dica mostra o botão do seu aparelho (tecla, botão do controle ou toque), em vez de dizer sempre "toque".
+- **Pausa:** o foco dos botões é uma moldura dourada em pixel, e as cores do volume são as mesmas do menu. Há dica de botões embaixo.
+- **Celular:** os anéis dos botões de toque, o radar e o aviso de instalar o app estão em pixel art.
+- **Tela de carregamento** em fonte pixel com barra em blocos de fogo.
+- Textos em inglês traduzidos ("Sprint" → "Correr", "Reroll" → "Re-rolar"), e o botão de pular cena se chama sempre "PULAR".
+- Correção: o menu podia travar ao voltar para ele com uma janela "aberta" da visita anterior.
+
+#### Técnico
+- `src/ui/pixelFrame.ts`:
+  - Trocas diretas em pixel: `pixelFillRoundedRect`, `pixelStrokeRoundedRect`, `pixelFillCircle`, `pixelStrokeCircle`, `fillPixelRing`, `fillPixelDisc` e `drawPixelButton`.
+  - Registro de `lineStyle`/`fillStyle` por Graphics, porque o Phaser não expõe a cor atual.
+- `src/ui/PixelOptionList.ts`: lista de opções do padrão, com foco, aperto e barras de ajuste.
+- Tokens `UI_TITLE`, `UI_FOCUS` e `UI_VOLUME` em `theme.ts`. Padrão documentado em `docs/DESIGN_SYSTEM.md` §0.1.
+- `ChapterVictoryModal` removido: nada o abria.
+- `?mute=1` no link silencia o jogo para testes, sem mudar o volume salvo.
+- Catraca de cores soltas: de 913 para 821.
+
 ## [Não publicado] — Shylph aparece no altar
 
 #### Resumo para o Jogador

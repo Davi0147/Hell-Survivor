@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { BaseCharacter } from '../entities/characters/BaseCharacter';
 import { getAvailableUpgrades, getAltarEvolutionCards, C_WHITE, C_WEAPON, CARD_ICON_KEYS } from '../systems/UpgradeCatalog';
 import { shouldAutoCloseAltarScreen } from '../systems/altarRules';
-import { COLORS, ACTION_BUTTON_THEME, PICK_LOCK_BAR_THEME, CARD_FOCUS_THEME, CARD_RARITY_THEME } from '../config/theme';
+import { COLORS, ACTION_BUTTON_THEME, PICK_LOCK_BAR_THEME, CARD_FOCUS_THEME, CARD_RARITY_THEME, UI_TITLE } from '../config/theme';
 import { ActionKeyButton } from '../ui/ActionKeyButton';
 import { InputHint } from '../ui/InputHint';
 import type { UpgradeCard, RichTextSegment, UpgradeGameScene } from '../systems/UpgradeCatalog';
@@ -12,7 +12,7 @@ import { GamepadManager } from '../systems/GamepadManager';
 import { UPGRADE_SKIP_BALANCE } from '../config/balance';
 import { AutoPlayTestAgent } from '../systems/AutoPlayTestAgent';
 import { getSkipLockRemainingMs, getPickLockRemainingMs, formatSkipLockBadge } from '../systems/UpgradeSkipLock';
-import { drawPixelFrame } from '../ui/pixelFrame';
+import { drawPixelFrame, pixelFillRoundedRect, pixelStrokeRoundedRect, pixelStrokeCircle } from '../ui/pixelFrame';
 import { isTouchDevice } from '../ui/SkipButton';
 import { UPGRADE_SCREEN_LAYOUT } from '../config/hudLayout';
 
@@ -109,9 +109,14 @@ export class UpgradeScene extends Phaser.Scene {
 
     const { width, height } = this.scale;
 
+    // Clarão de "subiu de nível" aqui, não na arena: a arena pausa no mesmo quadro e o
+    // clarão dela ficava congelado, tingindo de amarelo o fundo das cartas
+    this.cameras.main.flash(220, 255, 215, 0);
+
     // 1. Overlay sombrio de fundo com vinheta dramática
     const overlay = this.add.graphics();
-    overlay.fillStyle(0x060205, 0.86);
+    // Escuro o bastante para o cronômetro da HUD não competir com o título
+    overlay.fillStyle(0x060205, 0.93);
     overlay.fillRect(0, 0, width, height);
 
     // Faixas diagonais sutis no fundo
@@ -135,26 +140,20 @@ export class UpgradeScene extends Phaser.Scene {
     // 2. Banner de Título Superior
     const titleY = 46;
     const tl = this.isTouch ? UPGRADE_SCREEN_LAYOUT.touch.title : UPGRADE_SCREEN_LAYOUT.desktop.title;
-    const titleBox = this.add.graphics();
-    titleBox.fillStyle(0x080206, 0.95);
-    titleBox.fillRoundedRect(width / 2 - tl.w / 2, titleY - tl.h / 2, tl.w, tl.h, 6);
-    titleBox.lineStyle(2, this.isAltar ? 0xff4500 : 0xc59b27, 1);
-    titleBox.strokeRoundedRect(width / 2 - tl.w / 2, titleY - tl.h / 2, tl.w, tl.h, 6);
-
+    // Título solto sobre o véu, sem placa (padrão de UI do dono, DESIGN_SYSTEM §0)
     const titleText = this.forced
       ? this.forced.title
       : this.isAltar
-        ? 'ALTAR DOS ANCESTRAIS // ASCENSÃO SUPREMA'
-        : 'LEVEL UP! // ESCOLHA SUA CARTA';
-    const titleColor = this.isAltar ? '#ffe600' : '#f3d17a';
+        ? 'ALTAR DOS ANCESTRAIS - ASCENSÃO SUPREMA'
+        : 'NOVO NÍVEL - ESCOLHA UMA CARTA';
 
     this.add.text(width / 2, titleY, titleText, {
-      fontFamily: this.uiFont,
-      fontSize: `${tl.font}px`,
+      fontFamily: UI_TITLE.font,
+      fontSize: `${tl.font + 2}px`,
       fontStyle: 'bold',
-      color: titleColor,
-      stroke: '#2b0914',
-      strokeThickness: 3
+      color: this.isAltar ? UI_TITLE.colorFire : UI_TITLE.color,
+      stroke: UI_TITLE.stroke,
+      strokeThickness: UI_TITLE.strokeThickness
     }).setOrigin(0.5);
 
     // 2.1. Barrinha da trava de escolha (aperto acidental ao subir de nível não escolhe carta)
@@ -194,8 +193,13 @@ export class UpgradeScene extends Phaser.Scene {
       this.input.keyboard.on('keydown-SPACE', onKeyDownSpace);
     }
 
+    // A legenda de controles da HUD fica escondida atrás das cartas (vazava sob o RE-ROLAR)
+    const hud = this.scene.get('UIScene') as { controlsHintSuppressed?: boolean } | null;
+    if (hud) hud.controlsHintSuppressed = true;
+
     // 6. Limpeza no Desligamento da Cena (DEC-006 / Anti-Leak)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      if (hud) hud.controlsHintSuppressed = false;
       if (this.input.keyboard) {
         this.input.keyboard.off('keydown-R', onKeyDownR);
         this.input.keyboard.off('keydown-SPACE', onKeyDownSpace);
@@ -440,7 +444,14 @@ export class UpgradeScene extends Phaser.Scene {
       scaleY: 1,
       duration: 300,
       delay: index * 90,
-      ease: 'Back.easeOut'
+      ease: 'Back.easeOut',
+      // A entrada sobrescreve o "levantar" da carta escolhida: reaplica no fim, senão no
+      // controle nenhuma carta parecia selecionada
+      onComplete: () => {
+        if (this.isClosing || this.selectedCardIndex !== index) return;
+        rootContainer.setDepth(50);
+        this.tweens.add({ targets: rootContainer, scaleX: 1.09, scaleY: 1.09, y: y - 12, duration: 150, ease: 'Back.easeOut' });
+      }
     });
 
     // Tween infinito de levitação / flutuação suave
@@ -479,9 +490,9 @@ export class UpgradeScene extends Phaser.Scene {
       // Fallback caso alguma textura ainda não tenha carregado
       const fallbackBg = this.add.graphics();
       fallbackBg.fillStyle(0x16061c, 0.96);
-      fallbackBg.fillRoundedRect(-w / 2, -h / 2, w, h, 12);
+      pixelFillRoundedRect(fallbackBg, -w / 2, -h / 2, w, h, 12);
       fallbackBg.lineStyle(3, glowColor, 1);
-      fallbackBg.strokeRoundedRect(-w / 2, -h / 2, w, h, 12);
+      pixelStrokeRoundedRect(fallbackBg, -w / 2, -h / 2, w, h, 12);
       floatContainer.add(fallbackBg);
     }
 
@@ -804,9 +815,9 @@ export class UpgradeScene extends Phaser.Scene {
         const alpha = Math.max(0, 1 - (r - 20) / 220);
         ring.clear();
         ring.lineStyle(5, 0xffe600, alpha);
-        ring.strokeCircle(cx, cy, r);
+        pixelStrokeCircle(ring, cx, cy, r);
         ring.lineStyle(3, themeColor, alpha * 0.8);
-        ring.strokeCircle(cx, cy, r * 0.78);
+        pixelStrokeCircle(ring, cx, cy, r * 0.78);
       },
       onComplete: () => ring.destroy()
     });

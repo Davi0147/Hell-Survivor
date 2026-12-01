@@ -4,9 +4,14 @@ import { isDevSandboxEnabled } from '../config/balance';
 import { hasChapterIntro } from '../config/dialogues';
 import { MetaProgressManager, BLESSINGS_CATALOG, BlessingId } from '../systems/MetaProgressManager';
 import { GamepadManager } from '../systems/GamepadManager';
-import { MODAL_THEME } from '../config/theme';
-import { drawPixelOutline } from '../ui/pixelFrame';
-import { InputHint } from '../ui/InputHint';
+import { FONTS, MODAL_THEME, UI_FOCUS, UI_TITLE, UI_VOLUME } from '../config/theme';
+
+/** Tempo do "aperto" visível de uma opção do menu antes da ação. */
+const MENU_PRESS_MS = 110;
+import { drawPixelButton, drawPixelFrame, drawPixelOutline, pixelFillRoundedRect, pixelStrokeRoundedRect } from '../ui/pixelFrame';
+import { InputHint, type HintPart } from '../ui/InputHint';
+import { createOptionList } from '../ui/PixelOptionList';
+import { isTouchDevice } from '../ui/SkipButton';
 import { ChapterSelectMenu } from '../ui/ChapterSelectMenu';
 
 type ModalNavAction = 'up' | 'down' | 'left' | 'right' | 'confirm';
@@ -30,6 +35,13 @@ export class MenuScene extends Phaser.Scene {
   private arrowTween?: Phaser.Tweens.Tween;
   private menuSoulsText?: Phaser.GameObjects.Text;
   private isModalOpen: boolean = false;
+  /** Opção sendo apertada (animação curta antes da ação): ignora outro aperto no meio. */
+  private isPressing = false;
+  private menuUnderline?: Phaser.GameObjects.Graphics;
+  private menuSoulsIcon?: Phaser.GameObjects.Image;
+  private menuFooterHint?: InputHint;
+  /** Logo do topo: some atrás das janelas para não competir com o título delas. */
+  private menuLogo?: Phaser.GameObjects.Image;
   private modalContainer?: Phaser.GameObjects.Container;
   /** Navegação do modal aberto (teclado e controle); modais sem foco próprio deixam vazio. */
   private modalNav?: (action: ModalNavAction) => void;
@@ -38,6 +50,17 @@ export class MenuScene extends Phaser.Scene {
 
   constructor() {
     super('MenuScene');
+  }
+
+  /** A cena é reaproveitada ao voltar ao menu: sem isto um modal "aberto" da visita anterior trava o menu. */
+  init(): void {
+    this.isModalOpen = false;
+    this.isPressing = false;
+    this.menuLogo = undefined;
+    this.modalContainer = undefined;
+    this.modalNav = undefined;
+    this.modalBack = undefined;
+    this.textObjects = [];
   }
 
   create(): void {
@@ -104,6 +127,7 @@ export class MenuScene extends Phaser.Scene {
     const titleY = 145;
     if (this.textures.exists('game-title-logo')) {
       const titleLogo = this.add.image(width / 2, titleY, 'game-title-logo');
+      this.menuLogo = titleLogo;
       titleLogo.setScale(1.4);
       titleLogo.setOrigin(0.5);
       titleLogo.setDepth(10);
@@ -140,7 +164,7 @@ export class MenuScene extends Phaser.Scene {
     // 4.1. Contador de Almas Corrompidas no Topo Direito do Menu
     const soulsX = width - 150;
     const soulsY = 32;
-    this.add.image(soulsX - 22, soulsY, 'item-soul').setScale(0.65).setDepth(20);
+    this.menuSoulsIcon = this.add.image(soulsX - 22, soulsY, 'item-soul').setScale(0.65).setDepth(20);
     this.menuSoulsText = this.add.text(soulsX, soulsY - 7, `${MetaProgressManager.getInstance().getSouls()} ALMAS`, {
       fontFamily: pixelFont,
       fontSize: '12px',
@@ -215,9 +239,10 @@ export class MenuScene extends Phaser.Scene {
       });
 
       hitZone.on('pointerdown', () => {
-        if (this.isModalOpen) return;
-        SoundManager.getInstance().playMenuClick();
-        item.action();
+        if (this.isModalOpen || this.isPressing) return;
+        this.selectedIndex = index;
+        this.updateMenuVisuals();
+        this.pressItem(index, item.action);
       });
 
       this.textObjects.push(txt);
@@ -228,6 +253,7 @@ export class MenuScene extends Phaser.Scene {
     this.menuArrow.setScale(0.75);
     this.menuArrow.setOrigin(0.5);
     this.menuArrow.setDepth(16);
+    this.menuUnderline = this.add.graphics().setDepth(16);
 
     this.updateMenuVisuals();
 
@@ -238,11 +264,12 @@ export class MenuScene extends Phaser.Scene {
       : height - 42;
 
     // Ícones dos botões do aparelho em uso (setas/direcional, Enter/A/cruz, ESC/B/círculo)
-    new InputHint(this, width / 2, bottomBarY, [
+    this.menuFooterHint = new InputHint(this, width / 2, bottomBarY, [
       'navigate', { text: 'ESCOLHER' },
       'confirm', { text: 'SELECIONAR' },
       'back', { text: 'VOLTAR' },
-    ], { glyphHeight: 22, fontSize: 10, align: 'center' }).container.setDepth(21);
+    ], { glyphHeight: 22, fontSize: 10, align: 'center' });
+    this.menuFooterHint.container.setDepth(21);
 
     // 9. Suporte a Teclado (W/S, Cima/Baixo, Enter, Espaço, ESC)
     this.setupKeyboardInput();
@@ -267,10 +294,15 @@ export class MenuScene extends Phaser.Scene {
     this.textObjects.forEach((txt, idx) => {
       if (idx === selected) {
         // Letra laranja brilhante com sombra incandescente ao passar o mouse ou selecionar
-        txt.setColor('#ffa200');
-        txt.setStroke('#ff4500', 3);
-        txt.setShadow(0, 0, '#ff6600', 14, true, true);
+        // Padrão único (DESIGN_SYSTEM §0.1): cor de fogo, contorno grosso, seta e traço em pixel.
+        // Sem brilho borrado: degradê liso destoava da arte em pixel.
+        txt.setColor(UI_FOCUS.textActive);
+        txt.setStroke(UI_FOCUS.strokeActive, 5);
+        txt.setShadow(0, 0, '#000000', 0, false, false);
         txt.setScale(1.0);
+        this.menuUnderline?.clear();
+        this.menuUnderline?.fillStyle(UI_FOCUS.outlineNum, 1);
+        this.menuUnderline?.fillRect(Math.round(txt.x - txt.width / 2), Math.round(txt.y + txt.height / 2 + 1), Math.round(txt.width), 3);
 
         // Posiciona a Seta à esquerda do texto selecionado com flutuação arcade suave
         const halfWidth = txt.width * 0.5;
@@ -293,8 +325,8 @@ export class MenuScene extends Phaser.Scene {
         }
       } else {
         // Estado inativo: osso / pergaminho escuro
-        txt.setColor('#d6c7b2');
-        txt.setStroke('#150508', 3);
+        txt.setColor(UI_FOCUS.textIdle);
+        txt.setStroke(UI_FOCUS.strokeIdle, 3);
         txt.setShadow(0, 0, '#000000', 0, false, false);
         txt.setScale(1.0);
       }
@@ -323,8 +355,8 @@ export class MenuScene extends Phaser.Scene {
     // Confirmação
     const confirm = () => {
       if (this.isModalOpen) { this.modalNav?.('confirm'); return; }
-      SoundManager.getInstance().playMenuClick();
-      this.menuItems[this.selectedIndex].action();
+      if (this.isPressing) return;
+      this.pressItem(this.selectedIndex, this.menuItems[this.selectedIndex].action);
     };
 
     const moveLeft = () => { if (this.isModalOpen) this.modalNav?.('left'); };
@@ -350,6 +382,41 @@ export class MenuScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * Aperto da opção: o texto afunda 2 px e escurece por um instante antes da ação, o mesmo
+   * retorno para mouse, toque, teclado e controle.
+   */
+  private pressItem(index: number, action: () => void): void {
+    const txt = this.textObjects[index];
+    SoundManager.getInstance().playMenuClick();
+    if (!txt) {
+      action();
+      return;
+    }
+    this.isPressing = true;
+    const baseY = txt.y;
+    txt.setY(baseY + 2).setScale(0.96).setColor(UI_FOCUS.textIdle);
+    this.menuUnderline?.setY(2);
+    this.time.delayedCall(MENU_PRESS_MS, () => {
+      txt.setY(baseY).setScale(1);
+      this.menuUnderline?.setY(0);
+      this.isPressing = false;
+      this.updateMenuVisuals();
+      action();
+    });
+  }
+
+  /** Menu, seta, saldo e rodapé somem atrás de uma janela aberta (não vazam por baixo dela). */
+  private setMenuBehindVisible(visible: boolean): void {
+    this.textObjects.forEach((t) => t.setVisible(visible));
+    this.menuArrow?.setVisible(visible);
+    this.menuUnderline?.setVisible(visible);
+    this.menuSoulsText?.setVisible(visible);
+    this.menuSoulsIcon?.setVisible(visible);
+    this.menuFooterHint?.container.setVisible(visible);
+    this.menuLogo?.setVisible(visible);
+  }
+
   private updateMenuSoulsDisplay(): void {
     if (this.menuSoulsText) {
       this.menuSoulsText.setText(`${MetaProgressManager.getInstance().getSouls()} ALMAS`);
@@ -362,6 +429,7 @@ export class MenuScene extends Phaser.Scene {
   private openBlessingsModal(): void {
     if (this.isModalOpen) return;
     this.isModalOpen = true;
+    this.setMenuBehindVisible(false);
 
     const { width, height } = this.scale;
     const pixelFont = "'Silkscreen', 'Press Start 2P', monospace";
@@ -369,7 +437,8 @@ export class MenuScene extends Phaser.Scene {
     this.modalContainer = this.add.container(0, 0);
     this.modalContainer.setDepth(100);
 
-    const overlay = this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.85);
+    // Padrão único: véu escuro, sem painel com moldura (DESIGN_SYSTEM §0 e §0.1)
+    const overlay = this.add.rectangle(width / 2, height / 2, width, height, MODAL_THEME.backdropColor, 0.88);
     overlay.setInteractive();
     this.modalContainer.add(overlay);
 
@@ -378,31 +447,16 @@ export class MenuScene extends Phaser.Scene {
     const panelX = width / 2;
     const panelY = height / 2;
 
-    const panelG = this.add.graphics();
-    panelG.fillStyle(0x130309, 0.98);
-    panelG.fillRoundedRect(panelX - panelW / 2, panelY - panelH / 2, panelW, panelH, 14);
+    // Celular: a grade inteira cresce em volta do centro (o jogo todo é encolhido na tela pequena)
+    const zz = isTouchDevice(this) ? Math.min(1.22, (height - 8) / panelH, (width - 16) / panelW) : 1;
+    const zoomLayer = this.add.container(panelX * (1 - zz), panelY * (1 - zz)).setScale(zz);
+    this.modalContainer.add(zoomLayer);
 
-    panelG.lineStyle(3, 0xc59b27, 0.95);
-    panelG.strokeRoundedRect(panelX - panelW / 2, panelY - panelH / 2, panelW, panelH, 14);
-
-    panelG.lineStyle(1.5, 0x9d4edd, 0.65);
-    panelG.strokeRoundedRect(panelX - panelW / 2 + 4, panelY - panelH / 2 + 4, panelW - 8, panelH - 8, 10);
-    this.modalContainer.add(panelG);
-
-    // Título do Altar
-    const title = this.add.text(panelX, panelY - panelH / 2 + 36, 'ALTAR DE BÊNÇÃOS ABISSAIS', {
-      fontFamily: pixelFont,
-      fontSize: '20px',
-      fontStyle: 'bold',
-      color: '#ffd60a',
-      stroke: '#300207',
-      strokeThickness: 4
-    }).setOrigin(0.5);
-    this.modalContainer.add(title);
+    zoomLayer.add(this.modalTitle(panelX, panelY - panelH / 2 + 30, 'ALTAR DE BÊNÇÃOS', 1));
 
     // Container dinâmico para os cards das bênçãos e saldo (permite re-renderizar em compras ou refunds)
     const contentContainer = this.add.container(0, 0);
-    this.modalContainer.add(contentContainer);
+    zoomLayer.add(contentContainer);
 
     // Foco para teclado e controle: 0-5 = bênçãos (grade 2x3), 6 = reembolsar, 7 = voltar.
     // Sobrevive ao re-render de compra/reembolso para o cursor não pular de lugar.
@@ -417,7 +471,7 @@ export class MenuScene extends Phaser.Scene {
       const t = targets[focusIdx];
       if (!focusG || !t) return;
       focusG.clear();
-      drawPixelOutline(focusG, t.x - t.w / 2 - 8, t.y - t.h / 2 - 8, t.w + 16, t.h + 16, MODAL_THEME.chapterSelect.btnFocusOutline, 1, 4);
+      drawPixelOutline(focusG, t.x - t.w / 2 - 8, t.y - t.h / 2 - 8, t.w + 16, t.h + 16, UI_FOCUS.outlineNum, 1, 4);
     };
     const setFocus = (i: number) => {
       if (i === focusIdx) return;
@@ -451,29 +505,22 @@ export class MenuScene extends Phaser.Scene {
 
       // Saldo de Almas Corrompidas
       const balanceY = panelY - panelH / 2 + 70;
-      const soulIcon = this.add.image(panelX - 165, balanceY, 'item-soul').setScale(0.65);
-      contentContainer.add(soulIcon);
-
       const balanceText = this.add.text(
-        panelX - 145,
-        balanceY - 8,
-        `${currentSouls} ALMAS DISPONÍVEIS   |   TOTAL INVESTIDO: ${totalSpent}`,
+        panelX + 12,
+        balanceY,
+        `${currentSouls} ALMAS   ·   INVESTIDO ${totalSpent}`,
         {
           fontFamily: pixelFont,
-          fontSize: '11px',
+          fontSize: '13px',
           fontStyle: 'bold',
           color: '#c084fc',
-          stroke: '#1b002c',
-          strokeThickness: 2
+          stroke: UI_FOCUS.strokeIdle,
+          strokeThickness: 4
         }
-      );
+      ).setOrigin(0.5);
       contentContainer.add(balanceText);
-
-      // Divisória ornamental
-      const div = this.add.graphics();
-      div.lineStyle(1.5, 0xc59b27, 0.35);
-      div.lineBetween(panelX - 440, balanceY + 18, panelX + 440, balanceY + 18);
-      contentContainer.add(div);
+      const soulIcon = this.add.image(balanceText.x - balanceText.width / 2 - 16, balanceY, 'item-soul').setScale(0.65);
+      contentContainer.add(soulIcon);
 
       // Grade 2 colunas x 3 linhas
       const blessingIds: BlessingId[] = ['vitality', 'might', 'magnetism', 'agility', 'reroll', 'revival'];
@@ -496,10 +543,11 @@ export class MenuScene extends Phaser.Scene {
 
         // Fundo do Card
         const cardG = this.add.graphics();
-        cardG.fillStyle(0x190510, 0.95);
-        cardG.fillRoundedRect(cardX - cardW / 2, cardY - cardH / 2, cardW, cardH, 8);
-        cardG.lineStyle(1.5, isMax ? 0x00f5d4 : canAfford ? 0xc59b27 : 0x5a2335, 0.9);
-        cardG.strokeRoundedRect(cardX - cardW / 2, cardY - cardH / 2, cardW, cardH, 8);
+        drawPixelFrame(cardG, cardX - cardW / 2, cardY - cardH / 2, cardW, cardH, {
+          fill: UI_FOCUS.btnFillPressed, fillAlpha: 0.95,
+          border: isMax ? UI_FOCUS.outline : canAfford ? UI_FOCUS.btnBorder : UI_FOCUS.btnFill,
+          highlight: UI_FOCUS.btnFill, px: 4,
+        });
         contentContainer.add(cardG);
 
         // Ícone da bênção (medalhão à esquerda); o texto anda para a direita quando ele existe
@@ -515,25 +563,29 @@ export class MenuScene extends Phaser.Scene {
         // Nome da Bênção
         const nameTxt = this.add.text(textLeft, cardY - cardH / 2 + 10, config.name, {
           fontFamily: pixelFont,
-          fontSize: '12px',
+          fontSize: '14px',
           fontStyle: 'bold',
-          color: isMax ? '#00f5d4' : '#ffd60a'
+          color: isMax ? UI_FOCUS.textActive : UI_TITLE.color,
+          stroke: UI_FOCUS.strokeIdle,
+          strokeThickness: 3
         });
         contentContainer.add(nameTxt);
 
         // Bônus descritivo
         const bonusTxt = this.add.text(cardX + cardW / 2 - 14, cardY - cardH / 2 + 11, config.statBonusPerLevel, {
           fontFamily: pixelFont,
-          fontSize: '9px',
-          color: '#e0aaff'
+          fontSize: '10px',
+          color: '#e0aaff',
+          stroke: UI_FOCUS.strokeIdle,
+          strokeThickness: 2
         }).setOrigin(1, 0);
         contentContainer.add(bonusTxt);
 
         // Descrição detalhada
-        const descTxt = this.add.text(textLeft, cardY - cardH / 2 + 28, config.description, {
+        const descTxt = this.add.text(textLeft, cardY - cardH / 2 + 30, config.description, {
           fontFamily: pixelFont,
-          fontSize: '9px',
-          color: '#c7b39b',
+          fontSize: '10px',
+          color: UI_FOCUS.textIdle,
           wordWrap: { width: hasIcon ? 218 : 290 }
         });
         contentContainer.add(descTxt);
@@ -549,8 +601,8 @@ export class MenuScene extends Phaser.Scene {
           `NÍV ${curLevel}/${config.maxLevel}   [ ${pipsStr.trim()} ]`,
           {
             fontFamily: pixelFont,
-            fontSize: '9px',
-            color: isMax ? '#00f5d4' : '#f3d17a'
+            fontSize: '10px',
+            color: isMax ? UI_FOCUS.textActive : UI_TITLE.color
           }
         );
         contentContainer.add(pipsTxt);
@@ -575,9 +627,11 @@ export class MenuScene extends Phaser.Scene {
         if (isMax) {
           const maxBadge = this.add.text(btnBuyX, btnBuyY, 'MAX', {
             fontFamily: pixelFont,
-            fontSize: '11px',
+            fontSize: '13px',
             fontStyle: 'bold',
-            color: '#00f5d4'
+            color: UI_FOCUS.textActive,
+            stroke: UI_FOCUS.strokeActive,
+            strokeThickness: 4
           }).setOrigin(0.5);
           contentContainer.add(maxBadge);
         } else {
@@ -598,20 +652,19 @@ export class MenuScene extends Phaser.Scene {
           const buyBtnG = this.add.graphics();
           const renderBuyBtn = (hover: boolean) => {
             buyBtnG.clear();
-            buyBtnG.fillStyle(canAfford ? (hover ? 0x9d4edd : 0x5a189a) : 0x2b0d18, 1);
-            buyBtnG.fillRoundedRect(btnBuyX - btnBuyW / 2, btnBuyY - btnBuyH / 2, btnBuyW, btnBuyH, 6);
-            buyBtnG.lineStyle(1.5, canAfford ? (hover ? 0xffffff : 0xc084fc) : 0x553344, 1);
-            buyBtnG.strokeRoundedRect(btnBuyX - btnBuyW / 2, btnBuyY - btnBuyH / 2, btnBuyW, btnBuyH, 6);
+            drawPixelButton(buyBtnG, btnBuyX, btnBuyY, btnBuyW, btnBuyH, canAfford ? (hover ? 'active' : 'idle') : 'disabled');
           };
           renderBuyBtn(false);
           target.setHover = renderBuyBtn;
           contentContainer.add(buyBtnG);
 
-          const buyLabel = this.add.text(btnBuyX, btnBuyY, 'UPGRADE', {
+          const buyLabel = this.add.text(btnBuyX, btnBuyY, 'MELHORAR', {
             fontFamily: pixelFont,
-            fontSize: '10px',
+            fontSize: '11px',
             fontStyle: 'bold',
-            color: canAfford ? '#ffffff' : '#888888'
+            color: canAfford ? UI_FOCUS.textIdle : UI_FOCUS.textDisabled,
+            stroke: UI_FOCUS.strokeIdle,
+            strokeThickness: 3
           }).setOrigin(0.5);
           contentContainer.add(buyLabel);
 
@@ -637,10 +690,7 @@ export class MenuScene extends Phaser.Scene {
       const refundBtnG = this.add.graphics();
       const renderRefundBtn = (hover: boolean) => {
         refundBtnG.clear();
-        refundBtnG.fillStyle(hasSpent ? (hover ? 0xa0001a : 0x59000d) : 0x22050b, 1);
-        refundBtnG.fillRoundedRect(refundBtnX - refundBtnW / 2, bottomY - refundBtnH / 2, refundBtnW, refundBtnH, 6);
-        refundBtnG.lineStyle(1.5, hasSpent ? (hover ? 0xffffff : 0xff4500) : 0x44222a, 1);
-        refundBtnG.strokeRoundedRect(refundBtnX - refundBtnW / 2, bottomY - refundBtnH / 2, refundBtnW, refundBtnH, 6);
+        drawPixelButton(refundBtnG, refundBtnX, bottomY, refundBtnW, refundBtnH, hasSpent ? (hover ? 'active' : 'idle') : 'disabled');
       };
       renderRefundBtn(false);
       contentContainer.add(refundBtnG);
@@ -653,9 +703,11 @@ export class MenuScene extends Phaser.Scene {
 
       const refundLabel = this.add.text(refundBtnX, bottomY, 'REEMBOLSAR (70%)', {
         fontFamily: pixelFont,
-        fontSize: '11px',
+        fontSize: '12px',
         fontStyle: 'bold',
-        color: hasSpent ? '#ffc2d1' : '#66444c'
+        color: hasSpent ? UI_FOCUS.textIdle : UI_FOCUS.textDisabled,
+        stroke: UI_FOCUS.strokeIdle,
+        strokeThickness: 3
       }).setOrigin(0.5);
       contentContainer.add(refundLabel);
 
@@ -675,19 +727,18 @@ export class MenuScene extends Phaser.Scene {
       const closeBtnG = this.add.graphics();
       const renderCloseBtn = (hover: boolean) => {
         closeBtnG.clear();
-        closeBtnG.fillStyle(hover ? 0xff4500 : 0x3d0a15, 1);
-        closeBtnG.fillRoundedRect(closeBtnX - closeBtnW / 2, bottomY - closeBtnH / 2, closeBtnW, closeBtnH, 6);
-        closeBtnG.lineStyle(1.5, hover ? 0xffffff : 0xc59b27, 1);
-        closeBtnG.strokeRoundedRect(closeBtnX - closeBtnW / 2, bottomY - closeBtnH / 2, closeBtnW, closeBtnH, 6);
+        drawPixelButton(closeBtnG, closeBtnX, bottomY, closeBtnW, closeBtnH, hover ? 'active' : 'idle');
       };
       renderCloseBtn(false);
       contentContainer.add(closeBtnG);
 
-      const closeLabel = this.add.text(closeBtnX, bottomY, 'VOLTAR AO MENU', {
+      const closeLabel = this.add.text(closeBtnX, bottomY, 'VOLTAR', {
         fontFamily: pixelFont,
-        fontSize: '11px',
+        fontSize: '12px',
         fontStyle: 'bold',
-        color: '#ffffff'
+        color: UI_FOCUS.textIdle,
+        stroke: UI_FOCUS.strokeIdle,
+        strokeThickness: 3
       }).setOrigin(0.5);
       contentContainer.add(closeLabel);
 
@@ -709,6 +760,8 @@ export class MenuScene extends Phaser.Scene {
     };
 
     renderContent();
+    // Botões do aparelho em uso (A compra, B volta); fora do zoom para ficar no rodapé
+    this.modalContainer.add(this.modalFooterHint(panelX, height - (isTouchDevice(this) ? 14 : 28), isTouchDevice(this) ? 1.1 : 1, ['navigate', { text: 'ESCOLHER' }, 'confirm', { text: 'MELHORAR' }, 'back', { text: 'VOLTAR' }]));
   }
 
   private openRefundConfirmationModal(onRefundSuccess: () => void): void {
@@ -733,9 +786,9 @@ export class MenuScene extends Phaser.Scene {
 
     const panelG = this.add.graphics();
     panelG.fillStyle(0x1a030a, 0.98);
-    panelG.fillRoundedRect(panelX - panelW / 2, panelY - panelH / 2, panelW, panelH, 12);
+    pixelFillRoundedRect(panelG, panelX - panelW / 2, panelY - panelH / 2, panelW, panelH, 12);
     panelG.lineStyle(3, 0xff0055, 1);
-    panelG.strokeRoundedRect(panelX - panelW / 2, panelY - panelH / 2, panelW, panelH, 12);
+    pixelStrokeRoundedRect(panelG, panelX - panelW / 2, panelY - panelH / 2, panelW, panelH, 12);
     confirmContainer.add(panelG);
 
     const title = this.add.text(panelX, panelY - 105, 'SACRIFÍCIO AO ABISMO', {
@@ -775,9 +828,9 @@ export class MenuScene extends Phaser.Scene {
     const renderB1 = (h: boolean) => {
       b1G.clear();
       b1G.fillStyle(h ? 0xff0055 : 0x720012, 1);
-      b1G.fillRoundedRect(btn1X - btnW / 2, btnY - btnH / 2, btnW, btnH, 6);
+      pixelFillRoundedRect(b1G, btn1X - btnW / 2, btnY - btnH / 2, btnW, btnH, 6);
       b1G.lineStyle(1.5, h ? 0xffffff : 0xff4500, 1);
-      b1G.strokeRoundedRect(btn1X - btnW / 2, btnY - btnH / 2, btnW, btnH, 6);
+      pixelStrokeRoundedRect(b1G, btn1X - btnW / 2, btnY - btnH / 2, btnW, btnH, 6);
     };
     renderB1(false);
     confirmContainer.add(b1G);
@@ -807,9 +860,9 @@ export class MenuScene extends Phaser.Scene {
     const renderB2 = (h: boolean) => {
       b2G.clear();
       b2G.fillStyle(h ? 0x444444 : 0x222222, 1);
-      b2G.fillRoundedRect(btn2X - btnW / 2, btnY - btnH / 2, btnW, btnH, 6);
+      pixelFillRoundedRect(b2G, btn2X - btnW / 2, btnY - btnH / 2, btnW, btnH, 6);
       b2G.lineStyle(1.5, h ? 0xffffff : 0x888888, 1);
-      b2G.strokeRoundedRect(btn2X - btnW / 2, btnY - btnH / 2, btnW, btnH, 6);
+      pixelStrokeRoundedRect(b2G, btn2X - btnW / 2, btnY - btnH / 2, btnW, btnH, 6);
     };
     renderB2(false);
     confirmContainer.add(b2G);
@@ -860,352 +913,98 @@ export class MenuScene extends Phaser.Scene {
   private openSettingsModal(): void {
     if (this.isModalOpen) return;
     this.isModalOpen = true;
+    this.setMenuBehindVisible(false);
 
     const { width, height } = this.scale;
-    const pixelFont = "'Silkscreen', 'Press Start 2P', monospace";
+    const z = this.modalZoom();
+    const container = this.add.container(0, 0).setDepth(100);
+    this.modalContainer = container;
+    // Padrão único: véu escuro e conteúdo solto, sem painel (DESIGN_SYSTEM §0 e §0.1)
+    container.add(this.add.rectangle(width / 2, height / 2, width, height, MODAL_THEME.backdropColor, 0.84).setInteractive());
+    container.add(this.modalTitle(width / 2, height * 0.24, 'CONFIGURAÇÕES', z));
 
-    this.modalContainer = this.add.container(0, 0);
-    this.modalContainer.setDepth(100);
-
-    // 1. Película escura de fundo (bloqueia cliques nos botões do menu)
-    const overlay = this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.78);
-    overlay.setInteractive();
-    this.modalContainer.add(overlay);
-
-    // 2. Caixa do Painel Gótico
-    const panelW = 620;
-    const panelH = 430;
-    const panelX = width / 2;
-    const panelY = height / 2;
-
-    const panelG = this.add.graphics();
-    panelG.fillStyle(0x15050c, 0.96);
-    panelG.fillRoundedRect(panelX - panelW / 2, panelY - panelH / 2, panelW, panelH, 14);
-
-    panelG.lineStyle(3, 0xc59b27, 0.95);
-    panelG.strokeRoundedRect(panelX - panelW / 2, panelY - panelH / 2, panelW, panelH, 14);
-
-    panelG.lineStyle(1.5, 0xff4500, 0.6);
-    panelG.strokeRoundedRect(panelX - panelW / 2 + 4, panelY - panelH / 2 + 4, panelW - 8, panelH - 8, 10);
-    this.modalContainer.add(panelG);
-
-    // 3. Título do Modal
-    const titleTxt = this.add.text(panelX, panelY - panelH / 2 + 40, 'CONFIGURAÇÕES DE ÁUDIO', {
-      fontFamily: pixelFont,
-      fontSize: '20px',
-      fontStyle: 'bold',
-      color: '#ffa200',
-      stroke: '#300207',
-      strokeThickness: 3
-    }).setOrigin(0.5);
-    this.modalContainer.add(titleTxt);
-
-    // Linha divisória ornamental
-    const divider = this.add.graphics();
-    divider.lineStyle(1.5, 0xc59b27, 0.4);
-    divider.lineBetween(panelX - 220, panelY - panelH / 2 + 68, panelX + 220, panelY - panelH / 2 + 68);
-    this.modalContainer.add(divider);
-
-    // =========================================================================
-    // CONTROLE 1: VOLUME DA MÚSICA (BGM)
-    // =========================================================================
-    const bgmRowY = panelY - 45;
-    const bgmLabel = this.add.text(panelX, bgmRowY - 26, 'VOLUME DA MÚSICA', {
-      fontFamily: pixelFont,
-      fontSize: '13px',
-      fontStyle: 'bold',
-      color: '#f3d17a'
-    }).setOrigin(0.5);
-    this.modalContainer.add(bgmLabel);
-
-    const bgmPercentTxt = this.add.text(panelX + 160, bgmRowY + 12, '', {
-      fontFamily: pixelFont,
-      fontSize: '13px',
-      fontStyle: 'bold',
-      color: '#ffffff'
-    }).setOrigin(0, 0.5);
-    this.modalContainer.add(bgmPercentTxt);
-
-    const bgmBarGraphics = this.add.graphics();
-    this.modalContainer.add(bgmBarGraphics);
-
-    const updateBgmDisplay = () => {
-      const vol = SoundManager.getInstance().getMusicVolume();
-      const pct = Math.round(vol * 100);
-      bgmPercentTxt.setText(`${pct}%`);
-
-      bgmBarGraphics.clear();
-      const barX = panelX - 110;
-      const barY = bgmRowY + 4;
-      const barW = 210;
-      const barH = 16;
-
-      // Fundo do slider
-      bgmBarGraphics.fillStyle(0x280d15, 1);
-      bgmBarGraphics.fillRoundedRect(barX, barY, barW, barH, 4);
-
-      // Preenchimento proporcional
-      const fillW = Math.max(0, barW * vol);
-      if (fillW > 0) {
-        bgmBarGraphics.fillStyle(0xff7700, 1);
-        bgmBarGraphics.fillRoundedRect(barX, barY, fillW, barH, 4);
-      }
-
-      // Borda
-      bgmBarGraphics.lineStyle(1.5, 0xc59b27, 0.8);
-      bgmBarGraphics.strokeRoundedRect(barX, barY, barW, barH, 4);
-    };
-    updateBgmDisplay();
-
-    // Botão [-] Música
-    this.createStepperBtn(panelX - 140, bgmRowY + 12, '-', () => {
-      const cur = SoundManager.getInstance().getMusicVolume();
-      const next = Math.max(0, parseFloat((cur - 0.05).toFixed(2)));
-      SoundManager.getInstance().setMusicVolume(next);
-      updateBgmDisplay();
+    const sound = SoundManager.getInstance();
+    const step = (cur: number, dir: -1 | 1): number => Phaser.Math.Clamp(parseFloat((cur + dir * 0.05).toFixed(2)), 0, 1);
+    const list = createOptionList(this, {
+      x: width / 2,
+      y: height * 0.44,
+      zoom: z,
+      rows: [
+        {
+          label: 'MÚSICA', barColor: UI_VOLUME.musicNum,
+          getValue: () => sound.getMusicVolume(),
+          onAdjust: (dir) => sound.setMusicVolume(step(sound.getMusicVolume(), dir)),
+        },
+        {
+          label: 'EFEITOS', barColor: UI_VOLUME.sfxNum,
+          getValue: () => sound.getSfxVolume(),
+          onAdjust: (dir) => {
+            sound.setSfxVolume(step(sound.getSfxVolume(), dir));
+            sound.playEnemyHit();
+          },
+        },
+        { label: 'VOLTAR', onConfirm: () => this.closeModal() },
+      ],
     });
-
-    // Botão [+] Música
-    this.createStepperBtn(panelX + 120, bgmRowY + 12, '+', () => {
-      const cur = SoundManager.getInstance().getMusicVolume();
-      const next = Math.min(1, parseFloat((cur + 0.05).toFixed(2)));
-      SoundManager.getInstance().setMusicVolume(next);
-      updateBgmDisplay();
-    });
-
-    // =========================================================================
-    // CONTROLE 2: VOLUME DOS EFEITOS SONOROS (SFX)
-    // =========================================================================
-    const sfxRowY = panelY + 65;
-    const sfxLabel = this.add.text(panelX, sfxRowY - 26, 'VOLUME DOS EFEITOS (SFX)', {
-      fontFamily: pixelFont,
-      fontSize: '13px',
-      fontStyle: 'bold',
-      color: '#f3d17a'
-    }).setOrigin(0.5);
-    this.modalContainer.add(sfxLabel);
-
-    const sfxPercentTxt = this.add.text(panelX + 160, sfxRowY + 12, '', {
-      fontFamily: pixelFont,
-      fontSize: '13px',
-      fontStyle: 'bold',
-      color: '#ffffff'
-    }).setOrigin(0, 0.5);
-    this.modalContainer.add(sfxPercentTxt);
-
-    const sfxBarGraphics = this.add.graphics();
-    this.modalContainer.add(sfxBarGraphics);
-
-    const updateSfxDisplay = () => {
-      const vol = SoundManager.getInstance().getSfxVolume();
-      const pct = Math.round(vol * 100);
-      sfxPercentTxt.setText(`${pct}%`);
-
-      sfxBarGraphics.clear();
-      const barX = panelX - 110;
-      const barY = sfxRowY + 4;
-      const barW = 210;
-      const barH = 16;
-
-      sfxBarGraphics.fillStyle(0x280d15, 1);
-      sfxBarGraphics.fillRoundedRect(barX, barY, barW, barH, 4);
-
-      const fillW = Math.max(0, barW * vol);
-      if (fillW > 0) {
-        sfxBarGraphics.fillStyle(0x00f5d4, 1);
-        sfxBarGraphics.fillRoundedRect(barX, barY, fillW, barH, 4);
-      }
-
-      sfxBarGraphics.lineStyle(1.5, 0xc59b27, 0.8);
-      sfxBarGraphics.strokeRoundedRect(barX, barY, barW, barH, 4);
-    };
-    updateSfxDisplay();
-
-    // Botão [-] SFX
-    this.createStepperBtn(panelX - 140, sfxRowY + 12, '-', () => {
-      const cur = SoundManager.getInstance().getSfxVolume();
-      const next = Math.max(0, parseFloat((cur - 0.05).toFixed(2)));
-      SoundManager.getInstance().setSfxVolume(next);
-      updateSfxDisplay();
-      SoundManager.getInstance().playEnemyHit();
-    });
-
-    // Botão [+] SFX
-    this.createStepperBtn(panelX + 120, sfxRowY + 12, '+', () => {
-      const cur = SoundManager.getInstance().getSfxVolume();
-      const next = Math.min(1, parseFloat((cur + 0.05).toFixed(2)));
-      SoundManager.getInstance().setSfxVolume(next);
-      updateSfxDisplay();
-      SoundManager.getInstance().playEnemyHit();
-    });
-
-    // =========================================================================
-    // BOTÃO: VOLTAR / SALVAR
-    // =========================================================================
-    const closeBtnY = panelY + panelH / 2 - 46;
-    const closeBtnG = this.add.graphics();
-    const btnW = 260;
-    const btnH = 38;
-
-    const renderCloseBtn = (hover: boolean) => {
-      closeBtnG.clear();
-      closeBtnG.fillStyle(hover ? 0xff4500 : 0x3d0a15, 1);
-      closeBtnG.fillRoundedRect(panelX - btnW / 2, closeBtnY - btnH / 2, btnW, btnH, 6);
-      closeBtnG.lineStyle(1.5, hover ? 0xffffff : 0xc59b27, 1);
-      closeBtnG.strokeRoundedRect(panelX - btnW / 2, closeBtnY - btnH / 2, btnW, btnH, 6);
-    };
-    renderCloseBtn(false);
-    this.modalContainer.add(closeBtnG);
-
-    const closeTxt = this.add.text(panelX, closeBtnY, 'FECHAR E SALVAR', {
-      fontFamily: pixelFont,
-      fontSize: '12px',
-      fontStyle: 'bold',
-      color: '#ffffff'
-    }).setOrigin(0.5);
-    this.modalContainer.add(closeTxt);
-
-    const closeZone = this.add.zone(panelX, closeBtnY, btnW, btnH);
-    closeZone.setInteractive({ useHandCursor: true });
-    this.modalContainer.add(closeZone);
-
-    closeZone.on('pointerover', () => {
-      renderCloseBtn(true);
-      SoundManager.getInstance().playMenuHover();
-    });
-    closeZone.on('pointerout', () => renderCloseBtn(false));
-    closeZone.on('pointerdown', () => {
-      SoundManager.getInstance().playMenuClick();
-      this.closeModal();
-    });
+    container.add(list.objects);
+    this.modalNav = (action) => list.nav(action);
+    container.add(this.modalFooterHint(width / 2, height * 0.86, z, ['navigate', { text: 'ESCOLHER' }, 'confirm', { text: 'SELECIONAR' }, 'back', { text: 'VOLTAR' }]));
   }
 
-  private createStepperBtn(x: number, y: number, symbol: string, onClick: () => void): void {
-    if (!this.modalContainer) return;
-    const pixelFont = "'Silkscreen', 'Press Start 2P', monospace";
+  /** Celular: o jogo inteiro é encolhido para caber na tela, então as janelas crescem. */
+  private modalZoom(): number {
+    return isTouchDevice(this) ? 1.45 : 1;
+  }
 
-    const bg = this.add.graphics();
-    const render = (hover: boolean) => {
-      bg.clear();
-      bg.fillStyle(hover ? 0xff4500 : 0x22050e, 1);
-      bg.fillCircle(x, y, 16);
-      bg.lineStyle(1.5, hover ? 0xffffff : 0xc59b27, 1);
-      bg.strokeCircle(x, y, 16);
-    };
-    render(false);
-    this.modalContainer.add(bg);
-
-    const txt = this.add.text(x, y, symbol, {
-      fontFamily: pixelFont,
-      fontSize: '14px',
+  private modalTitle(x: number, y: number, text: string, z: number): Phaser.GameObjects.Text {
+    return this.add.text(x, y, text, {
+      fontFamily: UI_TITLE.font,
+      fontSize: `${Math.round(30 * z)}px`,
       fontStyle: 'bold',
-      color: '#ffffff'
+      color: UI_TITLE.color,
+      stroke: UI_TITLE.stroke,
+      strokeThickness: Math.round(UI_TITLE.strokeThickness * z),
     }).setOrigin(0.5);
-    this.modalContainer.add(txt);
+  }
 
-    const zone = this.add.zone(x, y, 34, 34);
-    zone.setInteractive({ useHandCursor: true });
-    this.modalContainer.add(zone);
-
-    zone.on('pointerover', () => {
-      render(true);
-      SoundManager.getInstance().playMenuHover();
-    });
-    zone.on('pointerout', () => render(false));
-    zone.on('pointerdown', () => {
-      onClick();
-    });
+  private modalFooterHint(x: number, y: number, z: number, parts: HintPart[]): Phaser.GameObjects.Container {
+    return new InputHint(this, x, y, parts, { glyphHeight: Math.round(22 * z), fontSize: Math.round(10 * z), align: 'center' }).container;
   }
 
   /**
-   * Modal amigável de confirmação ao clicar em Sair
+   * Confirmação ao escolher Sair: no navegador o jogo não fecha a aba sozinho.
    */
   private openExitModal(): void {
     if (this.isModalOpen) return;
     this.isModalOpen = true;
+    this.setMenuBehindVisible(false);
 
     const { width, height } = this.scale;
-    const pixelFont = "'Silkscreen', 'Press Start 2P', monospace";
+    const z = this.modalZoom();
+    const container = this.add.container(0, 0).setDepth(100);
+    this.modalContainer = container;
+    container.add(this.add.rectangle(width / 2, height / 2, width, height, MODAL_THEME.backdropColor, 0.84).setInteractive());
+    container.add(this.modalTitle(width / 2, height * 0.3, 'ENCERRAR JOGO', z));
+    container.add(this.add.text(width / 2, height * 0.43, 'PARA SAIR DO HELL SURVIVOR,\nFECHE ESTA ABA DO NAVEGADOR.', {
+      fontFamily: FONTS.body,
+      fontSize: `${Math.round(14 * z)}px`,
+      color: UI_FOCUS.textIdle,
+      stroke: UI_FOCUS.strokeIdle,
+      strokeThickness: Math.round(4 * z),
+      align: 'center',
+      lineSpacing: Math.round(10 * z),
+    }).setOrigin(0.5));
 
-    this.modalContainer = this.add.container(0, 0);
-    this.modalContainer.setDepth(100);
-
-    const overlay = this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.78);
-    overlay.setInteractive();
-    this.modalContainer.add(overlay);
-
-    const panelW = 480;
-    const panelH = 260;
-    const panelX = width / 2;
-    const panelY = height / 2;
-
-    const panelG = this.add.graphics();
-    panelG.fillStyle(0x15050c, 0.96);
-    panelG.fillRoundedRect(panelX - panelW / 2, panelY - panelH / 2, panelW, panelH, 12);
-    panelG.lineStyle(2, 0xc59b27, 1);
-    panelG.strokeRoundedRect(panelX - panelW / 2, panelY - panelH / 2, panelW, panelH, 12);
-    this.modalContainer.add(panelG);
-
-    const title = this.add.text(panelX, panelY - 60, 'ENCERRAR JOGO', {
-      fontFamily: pixelFont,
-      fontSize: '18px',
-      fontStyle: 'bold',
-      color: '#ffa200'
-    }).setOrigin(0.5);
-    this.modalContainer.add(title);
-
-    const msg = this.add.text(
-      panelX,
-      panelY - 12,
-      'Para sair completamente do Hell Survivor,\nbasta fechar esta aba do seu navegador.',
-      {
-        fontFamily: pixelFont,
-        fontSize: '11px',
-        color: '#d4c7b8',
-        align: 'center',
-        lineSpacing: 6
-      }
-    ).setOrigin(0.5);
-    this.modalContainer.add(msg);
-
-    const btnY = panelY + 65;
-    const btnG = this.add.graphics();
-    const btnW = 200;
-    const btnH = 34;
-
-    const renderBtn = (hover: boolean) => {
-      btnG.clear();
-      btnG.fillStyle(hover ? 0xff4500 : 0x3d0a15, 1);
-      btnG.fillRoundedRect(panelX - btnW / 2, btnY - btnH / 2, btnW, btnH, 6);
-      btnG.lineStyle(1.5, hover ? 0xffffff : 0xc59b27, 1);
-      btnG.strokeRoundedRect(panelX - btnW / 2, btnY - btnH / 2, btnW, btnH, 6);
-    };
-    renderBtn(false);
-    this.modalContainer.add(btnG);
-
-    const btnTxt = this.add.text(panelX, btnY, 'VOLTAR AO MENU', {
-      fontFamily: pixelFont,
-      fontSize: '11px',
-      fontStyle: 'bold',
-      color: '#ffffff'
-    }).setOrigin(0.5);
-    this.modalContainer.add(btnTxt);
-
-    const zone = this.add.zone(panelX, btnY, btnW, btnH);
-    zone.setInteractive({ useHandCursor: true });
-    this.modalContainer.add(zone);
-
-    zone.on('pointerover', () => {
-      renderBtn(true);
-      SoundManager.getInstance().playMenuHover();
+    const list = createOptionList(this, {
+      x: width / 2,
+      y: height * 0.6,
+      zoom: z,
+      rows: [{ label: 'VOLTAR AO MENU', onConfirm: () => this.closeModal() }],
     });
-    zone.on('pointerout', () => renderBtn(false));
-    zone.on('pointerdown', () => {
-      SoundManager.getInstance().playMenuClick();
-      this.closeModal();
-    });
+    container.add(list.objects);
+    this.modalNav = (action) => list.nav(action);
+    container.add(this.modalFooterHint(width / 2, height * 0.86, z, ['confirm', { text: 'SELECIONAR' }, 'back', { text: 'VOLTAR' }]));
   }
-
   /**
    * Escolha de capítulo do Modo História: 10 painéis lado a lado (ChapterSelectMenu).
    * Só os capítulos lançados e liberados (o anterior vencido) podem ser jogados.
@@ -1213,6 +1012,7 @@ export class MenuScene extends Phaser.Scene {
   private openChapterSelectModal(): void {
     if (this.isModalOpen) return;
     this.isModalOpen = true;
+    this.setMenuBehindVisible(false);
 
     const menu = new ChapterSelectMenu(this, {
       records: MetaProgressManager.getInstance().getChapterRecords(),
@@ -1234,11 +1034,13 @@ export class MenuScene extends Phaser.Scene {
     this.modalNav = undefined;
     this.modalBack = undefined;
     this.isModalOpen = false;
+    this.setMenuBehindVisible(true);
   }
 
   private startGame(mode: 'story' | 'endless' | 'sandbox', chapter: number = 1): void {
     SoundManager.getInstance().playMenuClick();
-    this.cameras.main.flash(200, 255, 255, 255);
+    // Escurece para preto (o clarão branco de antes estourava a tela no escuro e parecia erro)
+    this.cameras.main.fadeOut(160, 0, 0, 0);
     this.time.delayedCall(160, () => {
       SoundManager.getInstance().stopMusic();
       if (mode === 'story') {

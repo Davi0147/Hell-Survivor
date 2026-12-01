@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { RadarEnemy, RadarPlayer, RadarWorld } from './radarTypes';
 import { FX_COLORS, TALISMAN_THEME } from '../config/theme';
+import { pixelFillCircle, pixelStrokeCircle } from './pixelFrame';
 
 /**
  * Radar tático circular do canto superior direito da HUD (posição em `config/hudLayout.ts`).
@@ -31,7 +32,7 @@ export class TacticalRadar {
     this.blipsGraphics = scene.add.graphics();
     this.blipsGraphics.setDepth(101);
 
-    this.tagText = scene.add.text(this.centerX, this.centerY + this.radius + 11, 'RADAR // 750m', {
+    this.tagText = scene.add.text(this.centerX, this.centerY + this.radius + 11, 'RADAR 750m', {
       fontFamily: pixelFont,
       fontSize: labelSize,
       fontStyle: 'bold',
@@ -87,11 +88,11 @@ export class TacticalRadar {
         const { bx, by, dist } = this.toRadar(enemy.x - p.x, enemy.y - p.y);
         if (isBoss) {
           g.fillStyle(0xff0055, 1);
-          g.fillCircle(bx, by, 4.5);
+          pixelFillCircle(g, bx, by, 4.5);
         } else {
           if (dist > this.worldRange) continue;
           g.fillStyle(0xff2a4d, 0.9);
-          g.fillCircle(bx, by, 2.5);
+          pixelFillCircle(g, bx, by, 2.5);
         }
       }
     }
@@ -104,9 +105,9 @@ export class TacticalRadar {
         if (!item.active || !item.visible) continue;
         const { bx, by } = this.toRadar(item.x - p.x, item.y - p.y);
         g.fillStyle(0x00ff66, 1);
-        g.fillCircle(bx, by, 3.8);
+        pixelFillCircle(g, bx, by, 3.8);
         g.lineStyle(1, 0xffffff, 0.9);
-        g.strokeCircle(bx, by, 3.8);
+        pixelStrokeCircle(g, bx, by, 3.8);
       }
     }
 
@@ -116,9 +117,9 @@ export class TacticalRadar {
         if (!crystal || !crystal.active || crystal.isCompleted || crystal.isDestroyed) continue;
         const { bx, by } = this.toRadar(crystal.x - p.x, crystal.y - p.y);
         g.fillStyle(0x00f5d4, 1);
-        g.fillCircle(bx, by, 5.2);
+        pixelFillCircle(g, bx, by, 5.2);
         g.lineStyle(1.8, 0xff0055, 1);
-        g.strokeCircle(bx, by, 5.2);
+        pixelStrokeCircle(g, bx, by, 5.2);
       }
     }
 
@@ -140,7 +141,7 @@ export class TacticalRadar {
       g.lineStyle(2.4, 0xff1e27, 1);
       drawX();
       g.fillStyle(0xffe600, 1);
-      g.fillCircle(bx, by, 1.2);
+      pixelFillCircle(g, bx, by, 1.2);
     }
 
     // 5. Altar de Invocação do Chefe
@@ -151,20 +152,20 @@ export class TacticalRadar {
         // Ativo: chamas pulsantes
         const pulse = Math.sin(this.scene.time.now * 0.008) * 1.5;
         g.fillStyle(0xff2200, 0.7);
-        g.fillCircle(bx, by, 7.5 + pulse);
+        pixelFillCircle(g, bx, by, 7.5 + pulse);
         g.fillStyle(0xff9900, 1);
         g.fillTriangle(bx, by - 6 - pulse, bx - 4, by, bx + 4, by);
         g.fillTriangle(bx, by + 6 + pulse, bx - 4, by, bx + 4, by);
         g.fillStyle(0xffe600, 1);
-        g.fillCircle(bx, by, 2.2);
+        pixelFillCircle(g, bx, by, 2.2);
       } else {
         // Inativo: pedra escura com runa
         g.fillStyle(0x0e0206, 0.85);
-        g.fillCircle(bx, by, 4.5);
+        pixelFillCircle(g, bx, by, 4.5);
         g.lineStyle(1.2, 0x665566, 0.8);
-        g.strokeCircle(bx, by, 4.5);
+        pixelStrokeCircle(g, bx, by, 4.5);
         g.fillStyle(0xaa3344, 0.9);
-        g.fillCircle(bx, by, 1.5);
+        pixelFillCircle(g, bx, by, 1.5);
       }
     }
 
@@ -182,11 +183,11 @@ export class TacticalRadar {
         points.push({ x: bx + Math.cos(a) * r, y: by + Math.sin(a) * r });
       }
       g.fillStyle(FX_COLORS.thiefBlipOutline, 0.9);
-      g.fillCircle(bx, by, outer * 0.75);
+      pixelFillCircle(g, bx, by, outer * 0.75);
       g.fillStyle(FX_COLORS.thiefArrowBorder, 1);
       g.fillPoints(points, true);
       g.fillStyle(FX_COLORS.thiefBlipCore, 1);
-      g.fillCircle(bx, by, 1.6);
+      pixelFillCircle(g, bx, by, 1.6);
     }
 
     // 7. Talismãs no chão: losango dourado pulsando com aro violeta, sempre visível
@@ -197,7 +198,7 @@ export class TacticalRadar {
         const { bx, by } = this.toRadar(d.x - p.x, d.y - p.y);
         const r = 5.5 * pulse;
         g.fillStyle(TALISMAN_THEME.radarRing, 0.55);
-        g.fillCircle(bx, by, r + 2.5);
+        pixelFillCircle(g, bx, by, r + 2.5);
         g.fillStyle(TALISMAN_THEME.radarFill, 1);
         g.fillPoints([{ x: bx, y: by - r }, { x: bx + r * 0.7, y: by }, { x: bx, y: by + r }, { x: bx - r * 0.7, y: by }], true);
       }
@@ -237,9 +238,9 @@ export class TacticalRadar {
     );
 
     g.fillStyle(0x00f5d4, 1);
-    g.fillCircle(cx, cy, 3.5);
+    pixelFillCircle(g, cx, cy, 3.5);
     g.fillStyle(0xffffff, 1);
-    g.fillCircle(cx, cy, 1.5);
+    pixelFillCircle(g, cx, cy, 1.5);
   }
 
   /** Moldura barroca e retículo tático (desenhada uma vez). */
@@ -251,21 +252,21 @@ export class TacticalRadar {
     const r = this.radius;
 
     g.fillStyle(0x0e0308, 0.92);
-    g.fillCircle(cx, cy, r);
+    pixelFillCircle(g, cx, cy, r);
 
     // Anéis de alcance (35% e 70%)
     g.lineStyle(1, 0x4a0e17, 0.5);
-    g.strokeCircle(cx, cy, r * 0.35);
-    g.strokeCircle(cx, cy, r * 0.70);
+    pixelStrokeCircle(g, cx, cy, r * 0.35);
+    pixelStrokeCircle(g, cx, cy, r * 0.70);
 
     g.lineStyle(1, 0x3d0b13, 0.6);
     g.lineBetween(cx - r + 3, cy, cx + r - 3, cy);
     g.lineBetween(cx, cy - r + 3, cx, cy + r - 3);
 
     g.lineStyle(2, 0xc59b27, 1);
-    g.strokeCircle(cx, cy, r);
+    pixelStrokeCircle(g, cx, cy, r);
     g.lineStyle(1, 0xf3d17a, 0.75);
-    g.strokeCircle(cx, cy, r - 2);
+    pixelStrokeCircle(g, cx, cy, r - 2);
 
     // Marcadores cardinais
     g.lineStyle(2, 0xf3d17a, 1);
@@ -278,7 +279,7 @@ export class TacticalRadar {
     const cos45 = 0.7071;
     for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
       g.fillStyle(0xc59b27, 0.85);
-      g.fillCircle(cx + sx * r * cos45, cy + sy * r * cos45, 1.5);
+      pixelFillCircle(g, cx + sx * r * cos45, cy + sy * r * cos45, 1.5);
     }
   }
 }

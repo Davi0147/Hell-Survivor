@@ -11,7 +11,8 @@ import { SoundManager } from '../systems/SoundManager';
 import { EnemyArrowSystem } from '../systems/EnemyArrowSystem';
 import { BUTTON_GLYPH_ATLAS, BUTTON_GLYPH_PATH } from '../config/inputGlyphs';
 import { InputDeviceTracker } from '../systems/InputDeviceTracker';
-import { CARD_FRAME_KEYS, CHAPTER_UI_PIECES, TALISMAN_THEME, chapterUiKey } from '../config/theme';
+import { CARD_FRAME_KEYS, CHAPTER_UI_PIECES, TALISMAN_THEME, UI_FOCUS, UI_TITLE, UI_VOLUME, chapterUiKey } from '../config/theme';
+import { drawPixelFrame } from '../ui/pixelFrame';
 import { CHAPTERS } from '../config/chapterCatalog';
 import { preloadShylphAssets, createShylphAnims, unloadShylphAssets } from '../systems/ShylphAssets';
 import { preloadChapter3EnemyAssets, createChapter3EnemyAnims, unloadChapter3EnemyAssets } from '../systems/Chapter3EnemyAssets';
@@ -239,22 +240,37 @@ export class BootScene extends Phaser.Scene {
       });
     }
 
-    // Barra de carregamento
+    // Barra de carregamento em pixel art: moldura em degrau e enchimento em blocos de fogo.
+    // Medida pela altura: no celular o jogo inteiro é encolhido e o texto sumia.
+    const u = Math.max(1, height / 520);
+    const barW = Math.round(320 * u);
+    const barH = Math.round(28 * u);
+    const block = Math.max(4, Math.round(4 * u));
+    const barX = Math.round(width / 2 - barW / 2);
+    const barY = Math.round(height / 2 - barH / 2);
     const progressBox = this.add.graphics();
     const progressBar = this.add.graphics();
-    progressBox.fillStyle(0x221111, 0.8);
-    progressBox.fillRect(width / 2 - 160, height / 2 - 15, 320, 30);
+    drawPixelFrame(progressBox, barX, barY, barW, barH, {
+      fill: UI_FOCUS.btnFillPressed, border: UI_FOCUS.btnBorder, highlight: UI_FOCUS.btnFill, px: block,
+    });
 
-    const loadingText = this.add.text(width / 2, height / 2 - 35, 'Invocando Hell Survivor...', {
-      fontFamily: 'sans-serif',
-      fontSize: '18px',
-      color: '#ff4422'
+    const loadingText = this.add.text(width / 2, barY - Math.round(18 * u), 'INVOCANDO HELL SURVIVOR...', {
+      fontFamily: UI_TITLE.font,
+      fontSize: `${Math.round(16 * u)}px`,
+      fontStyle: 'bold',
+      color: UI_TITLE.color,
+      stroke: UI_TITLE.stroke,
+      strokeThickness: Math.round(5 * u)
     }).setOrigin(0.5);
 
+    const innerX = barX + block * 2;
+    const innerW = barW - block * 4;
     this.load.on('progress', (value: number) => {
       progressBar.clear();
-      progressBar.fillStyle(0xff3311, 1);
-      progressBar.fillRect(width / 2 - 155, height / 2 - 10, 310 * value, 20);
+      progressBar.fillStyle(UI_VOLUME.sfxNum, 1);
+      // Enche de bloco em bloco, sem meio-pixel
+      const filled = Math.floor((innerW * value) / block) * block;
+      progressBar.fillRect(innerX, barY + block * 2, filled, barH - block * 4);
     });
 
     this.load.on('complete', () => {

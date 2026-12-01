@@ -56,6 +56,7 @@ import { InfernalFurySystem } from '../systems/InfernalFurySystem';
 import { TalismanSystem, type ITalismanSystemContext } from '../systems/TalismanSystem';
 import { StoryArrivalSystem } from '../systems/StoryArrivalSystem';
 import { shouldPlayStoryArrival } from '../systems/prologueLogic';
+import { pixelFillRoundedRect, pixelStrokeRoundedRect } from '../ui/pixelFrame';
 
 /** Contexto dos talismãs: a cena expõe `scene` como ScenePlugin, então ele é montado à parte. */
 function createTalismanContext(gs: GameScene): ITalismanSystemContext {
@@ -714,7 +715,6 @@ export class GameScene extends Phaser.Scene implements ISandboxContext, ICombatB
     this.isUpgradeSceneOpening = true;
     this.player.pendingLevelUps--;
     DebugSessionLogger.getInstance().log('UPGRADE', 'INFO', `Nixy alcançou o Nível ${this.player.currentLevel} (Níveis na Fila: ${this.player.pendingLevelUps})`);
-    this.cameras.main.flash(220, 255, 215, 0);
     this.combatFeel?.queueLevelUpNova();
     this.physics.pause();
     this.scene.pause();
@@ -1283,8 +1283,8 @@ export class GameScene extends Phaser.Scene implements ISandboxContext, ICombatB
     const bg = this.add.graphics();
     bg.fillStyle(0x1e1e2e, 0.9);
     bg.lineStyle(2, 0xa855f7, 0.9);
-    bg.fillRoundedRect(-65, -18, 130, 36, 8);
-    bg.strokeRoundedRect(-65, -18, 130, 36, 8);
+    pixelFillRoundedRect(bg, -65, -18, 130, 36, 8);
+    pixelStrokeRoundedRect(bg, -65, -18, 130, 36, 8);
 
     const text = this.add.text(0, 0, 'EDITOR [M]', {
       fontFamily: FONTS.body,
@@ -1302,16 +1302,16 @@ export class GameScene extends Phaser.Scene implements ISandboxContext, ICombatB
       bg.clear();
       bg.fillStyle(0x3b0764, 0.95);
       bg.lineStyle(2, 0xd8b4fe, 1.0);
-      bg.fillRoundedRect(-65, -18, 130, 36, 8);
-      bg.strokeRoundedRect(-65, -18, 130, 36, 8);
+      pixelFillRoundedRect(bg, -65, -18, 130, 36, 8);
+      pixelStrokeRoundedRect(bg, -65, -18, 130, 36, 8);
     });
 
     btnContainer.on('pointerout', () => {
       bg.clear();
       bg.fillStyle(0x1e1e2e, 0.9);
       bg.lineStyle(2, 0xa855f7, 0.9);
-      bg.fillRoundedRect(-65, -18, 130, 36, 8);
-      bg.strokeRoundedRect(-65, -18, 130, 36, 8);
+      pixelFillRoundedRect(bg, -65, -18, 130, 36, 8);
+      pixelStrokeRoundedRect(bg, -65, -18, 130, 36, 8);
     });
 
     btnContainer.on('pointerdown', () => {
