@@ -55,6 +55,7 @@ import { HordeEventSystem, IHordeEventContext } from '../systems/HordeEventSyste
 import { InfernalFurySystem } from '../systems/InfernalFurySystem';
 import { TalismanSystem, type ITalismanSystemContext } from '../systems/TalismanSystem';
 import { StoryArrivalSystem } from '../systems/StoryArrivalSystem';
+import { SkullArrivalSystem } from '../systems/SkullArrivalSystem';
 import { shouldPlayStoryArrival } from '../systems/prologueLogic';
 import { pixelFillRoundedRect, pixelStrokeRoundedRect } from '../ui/pixelFrame';
 
@@ -81,6 +82,8 @@ export class GameScene extends Phaser.Scene implements ISandboxContext, ICombatB
   public player!: Nixy;
   /** Chegada do Capítulo I depois do corredor (porta, cão, latido). Ativa = sem combate. */
   private storyArrival?: StoryArrivalSystem;
+  /** Chegada do Capítulo 3 montada na cabeça do Azazel. */
+  private skullArrival?: SkullArrivalSystem;
   private floorTile!: Phaser.GameObjects.TileSprite;
   /** Escala da textura do piso atual (cada piso tem a sua). */
   private floorScale: number = ARENA_FLOOR_SCALE_DEFAULT;
@@ -319,6 +322,7 @@ export class GameScene extends Phaser.Scene implements ISandboxContext, ICombatB
     this.ultimate = undefined;
     this.talismans = undefined;
     this.storyArrival = undefined;
+    this.skullArrival = undefined;
     this.clearCombatSpeechBubbles();
     this.arenaScenerySystem?.destroy();
     this.arenaScenerySystem = undefined!;
@@ -393,7 +397,9 @@ export class GameScene extends Phaser.Scene implements ISandboxContext, ICombatB
     // 2.1. Animação ritual da Estrela de Respawn (Pentagrama de Invocação) nos pés de Nixy.
     // Começo do Capítulo I (vindo do corredor): ela chega por uma porta, sem o pentagrama.
     const playArrival = shouldPlayStoryArrival({ mode: this.gameMode, chapter: this.currentChapter, isRevival: this.isRevival });
-    if (!playArrival) this.playRespawnStarEffect();
+    // Capítulo 3 do zero: ela chega montada na caveira do Azazel, sem o pentagrama.
+    const playSkullArrival = this.gameMode === 'story' && this.currentChapter === 3 && !this.isRevival;
+    if (!playArrival && !playSkullArrival) this.playRespawnStarEffect();
 
     // 3. Câmera travada no jogador com zoom 2x inteiro e pixels arredondados (pixel-perfect)
     this.cameras.main.startFollow(this.player, true, 1, 1);
@@ -618,6 +624,7 @@ export class GameScene extends Phaser.Scene implements ISandboxContext, ICombatB
       this.ultimate?.destroy();
       this.talismans?.destroy();
       this.storyArrival?.destroy();
+      this.skullArrival?.destroy();
       this.bossFights?.destroy();
       this.combatBubbleSystem?.destroy();
       this.combatBubbleSystem = undefined!;
@@ -655,6 +662,12 @@ export class GameScene extends Phaser.Scene implements ISandboxContext, ICombatB
       // A HUD nasce depois (UIScene sobe no próximo quadro): esconde assim que ela existir
       this.scene.get('UIScene').events.once(Phaser.Scenes.Events.CREATE, () => {
         if (this.storyArrival?.isActive) this.setHUDVisible(false);
+      });
+    } else if (playSkullArrival) {
+      this.skullArrival = new SkullArrivalSystem(this, () => this.spawnOpeningDogs());
+      this.skullArrival.start();
+      this.scene.get('UIScene').events.once(Phaser.Scenes.Events.CREATE, () => {
+        if (this.skullArrival?.isCutscene) this.setHUDVisible(false);
       });
     } else {
       // No Modo História: Inicia com o diálogo adaptado da fuga/capítulo ou com a fala de ressurreição (estilo Hades)
@@ -778,6 +791,10 @@ export class GameScene extends Phaser.Scene implements ISandboxContext, ICombatB
 
     // Chegada do Capítulo I: na cena (porta, conversa) só ela roda. Depois (cão correndo, carta,
     // primeira morte) o jogo roda, mas armas e horda esperam as travas dela.
+    if (this.skullArrival?.isCutscene) {
+      this.skullArrival.update(delta);
+      return;
+    }
     if (this.storyArrival?.isCutscene) {
       this.storyArrival.update(delta);
       return;

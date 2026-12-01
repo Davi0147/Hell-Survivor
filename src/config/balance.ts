@@ -145,6 +145,27 @@ export const SKULL_RACE_BALANCE = {
 } as const;
 
 /**
+ * Chegada do Capítulo 3 (SkullArrivalSystem): a caveira do Azazel atravessa a tela com a Nixy em
+ * cima, ela pula para o chão no meio e a caveira some pela direita. Distâncias em px do mundo.
+ */
+export const SKULL_ARRIVAL_BALANCE = {
+  /** Tamanho da caveira no mundo (a arte tem 101 x 60 px). */
+  skullScale: 1.25,
+  /** Velocidade da caveira atravessando a tela. */
+  speed: 330,
+  /** Altura em que a caveira voa (pés no chão = 0) e quanto ela sobe e desce flutuando. */
+  hover: 10,
+  bob: { px: 3, ms: 800 },
+  /** Pulo para o chão: duração, altura do arco e quanto anda para a frente. */
+  jumpMs: 520,
+  jumpArc: 46,
+  jumpForward: 34,
+  /** Espera depois que a caveira sai da tela antes da conversa. */
+  beforeDialogueMs: 450,
+  fadeInMs: 500,
+} as const;
+
+/**
  * Prólogo do Capítulo I (PrologueScene): o corredor do escritório, uma sala por imagem. A sala
  * é ampliada para cobrir a tela (escala `s`, ver prologueLogic.roomScale), e a Nixy e a
  * velocidade dela seguem a mesma escala, para ficarem do tamanho certo perto das portas.

@@ -21,6 +21,8 @@ describe('Roteiro (src/config/dialogues.ts)', () => {
   it('os capítulos 1 e 2 têm fala de abertura', () => {
     expectValidLines(CHAPTER_OPENING_DIALOGUE[1], 'abertura cap 1');
     expectValidLines(CHAPTER_OPENING_DIALOGUE[2], 'abertura cap 2');
+    // Cap 3: chegada tonta na caveira do Azazel (antes caía na fala do cap 1 por engano)
+    expectValidLines(CHAPTER_OPENING_DIALOGUE[3], 'abertura cap 3');
   });
 
   it('os dois chefes têm diálogo de primeiro encontro', () => {

@@ -9,6 +9,7 @@ Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e n
 - Pedras de cristal vêm pela frente: **toque, clique ou aperte para pular**. São **3 vidas**; perdeu todas, a Nixy voa da caveira e "NIXY SE FUDEU".
 - **Sobreviva 50 segundos.** O tempo corre no topo e, quanto mais passa, mais rápido e mais pedras.
 - Música própria ("Level Thirty Two").
+- **Chegada do Capítulo 3:** a caveira do Azazel atravessa a tela com a Nixy em pé no crânio; no meio ela pula para o chão, a caveira segue e some pela direita. Fala nova: a Nixy chega tonta, quase vomita, e segue em frente mesmo assim (antes o Capítulo 3 repetia a fala do Capítulo 1 por engano).
 - **Minifases entre capítulos são obrigatórias só na primeira vez:** depois de vencer, aparece o **PULAR** (vale também para a Travessia das pedras do Capítulo 2).
 
 #### Técnico

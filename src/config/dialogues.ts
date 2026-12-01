@@ -36,6 +36,16 @@ export const CHAPTER_OPENING_DIALOGUE: Record<number, DialogueLine[]> = {
       text: 'Rosalin já foi pro saco. Quem quer que seja o próximo engravatado no meu caminho... que prepare o caixão!'
     }
   ],
+  // Chegada montada na cabeça do Azazel (pedido do dono, 2026-12-01): tonta e quase vomitando
+  3: [
+    nixySays('Ugh... Para o mundo que eu quero descer. Ah, não, peraí... eu já desci.'),
+    nixySays('Cinquenta segundos montada numa cabeça que não parava de mastigar o vento. Acho que meu estômago ficou lá no Segundo Círculo.'),
+    nixySays('E esse bafo, Azazel? Você tá morto e AINDA consegue ter mau hálito. Isso é talento.'),
+    nixySays('Hrrk... Não. Não, não, não. Eu não vomitei no meu primeiro dia de Inferno, não vou vomitar agora.'),
+    nixySays('...Engole, Nixy. Engole com orgulho.'),
+    nixySays('Pronto. Tonta, enjoada e com gosto de enxofre na boca. Ou seja: no meu melhor humor.'),
+    nixySays('Terceiro Círculo, quem manda nesse templo que se prepare. Eu vou passar por cima nem que seja engatinhando!'),
+  ],
 };
 
 /** Primeiro encontro com a Imperatriz Rosalin (chefe do Capítulo 1). */

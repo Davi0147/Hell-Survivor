@@ -22,23 +22,12 @@ import {
 } from '../systems/skullRaceLogic';
 import { isTouchDevice, SkipButton } from '../ui/SkipButton';
 import { InputHint } from '../ui/InputHint';
+import { AZAZEL_SKULL, SKULL_CHOMP } from '../systems/azazelSkullArt';
 
 const ART_DIR = 'assets/sprites/skull-race';
 const PIXEL_FONT = "'Silkscreen', 'Press Start 2P', monospace";
 
-/**
- * Caveira do Azazel (arte do dono, 101 x 60 px nativos; fonte em
- * art-source/novos/capitulo3-corrida/, recortada por scripts/cut-skull-race.py).
- * `seat`: topo do crânio, onde ficam os pés da Nixy. `hit`: crânio e mandíbula, sem as chamas.
- */
-const SKULL = {
-  open: { key: 'race-skull-open', file: `${ART_DIR}/skull-open.png` },
-  closed: { key: 'race-skull-closed', file: `${ART_DIR}/skull-closed.png` },
-  w: 101,
-  h: 60,
-  seat: { x: 71, y: 12 },
-  hit: { x0: 58, y0: 16, x1: 92, y1: 58 },
-} as const;
+const SKULL = AZAZEL_SKULL;
 /** Pedra de cristal (44 x 58 px nativos). `hit`: o miolo, sem as pontas finas. */
 const ROCK = { key: 'race-rock', file: `${ART_DIR}/rock.png`, w: 44, h: 58, hit: { x0: 13, y0: 16, x1: 33, y1: 58 } } as const;
 const BACKGROUND = { key: 'race-bg', file: `${ART_DIR}/background.jpg`, h: 558 } as const;
@@ -52,8 +41,7 @@ const ART = 16;
 
 const SCALE = { skull: 3.2, nixy: 5, rock: { min: 2.2, max: 2.6 } } as const;
 const LAYOUT = { riderX: 0.24, groundY: 0.86, hover: 14, rockSink: 6 } as const;
-/** Boca abre e fecha neste ritmo; a cada troca a caveira balança um pouco (pedido do dono). */
-const CHOMP = { ms: 210, angle: 3.5, lift: 7, wobbleMs: 95 } as const;
+const CHOMP = { ...SKULL_CHOMP, lift: 7 } as const;
 /** Flutuando: sobe e desce devagar. */
 const HOVER_BOB = { px: 6, ms: 900 } as const;
 const FADE_MS = 700;
