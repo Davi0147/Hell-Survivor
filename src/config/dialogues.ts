@@ -304,6 +304,7 @@ export const CROSSING_TEXT = {
   jump: 'SALTAR: aperte com o marcador na faixa verde',
   climb: 'ERROU? Aperte rápido para subir antes de cair!',
   start: 'COMEÇAR',
+  skip: 'PULAR',
   jumpHint: 'SALTAR',
   climbHint: 'APERTE RÁPIDO PARA SUBIR!',
   fallTitle: 'A NIXY CAIU NO ABISMO...',
@@ -314,9 +315,36 @@ export const CROSSING_TEXT = {
     done >= total ? `${total}/${total}` : `${done}/${total}   FALTAM ${total - done}`,
 } as const;
 
+/** Textos da corrida na caveira do Azazel (SkullRaceScene, entre os Capítulos 2 e 3). */
+export const SKULL_RACE_TEXT = {
+  description: 'Montada na cabeça do Azazel, a Nixy corre para o Terceiro Círculo. Sobreviva 50 segundos.',
+  jump: 'PULAR: desvie das pedras',
+  lives: 'Bateu 3 vezes, caiu',
+  start: 'COMEÇAR',
+  skip: 'PULAR',
+  fallTitle: 'NIXY SE FUDEU',
+  retry: 'TENTAR DE NOVO',
+  menu: 'VOLTAR AO MENU',
+  /** Tempo que falta, no topo. */
+  timer: (msLeft: number): string => `${Math.ceil(Math.max(0, msLeft) / 1000)}`,
+} as const;
+
 /** O capítulo tem abertura própria (fora o Capítulo 1, que usa a IntroScene + corredor)? */
 export function hasChapterIntro(chapter: number): boolean {
   return chapter > 1 && CHAPTER_INTROS[chapter] !== undefined;
+}
+
+/** Capítulo que começa pela corrida na caveira do Azazel (minifase entre o 2 e o 3). */
+export const SKULL_RACE_CHAPTER = 3;
+
+/**
+ * Por onde começa um capítulo do Modo História (do 2 em diante): a abertura própria, a minifase
+ * de transição, ou direto a partida.
+ */
+export function storyChapterEntry(chapter: number): { scene: 'ChapterIntroScene' | 'SkullRaceScene' | 'GameScene'; data: object } {
+  if (hasChapterIntro(chapter)) return { scene: 'ChapterIntroScene', data: { chapter } };
+  if (chapter === SKULL_RACE_CHAPTER) return { scene: 'SkullRaceScene', data: { chapter } };
+  return { scene: 'GameScene', data: { mode: 'story', chapter } };
 }
 
 /** Como a cena entra numa imagem nova da cinemática de fim de capítulo. */

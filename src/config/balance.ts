@@ -119,6 +119,32 @@ export const CROSSING_BALANCE = {
 } as const;
 
 /**
+ * Corrida na caveira (SkullRaceScene, entre os Capítulos 2 e 3). A Nixy monta a cabeça do
+ * Azazel; pedras vêm da direita e o jogador aperta para pular. 3 vidas, sobreviver 50 s. A
+ * velocidade e a frequência das pedras sobem com o tempo. Distâncias em px de tela.
+ */
+export const SKULL_RACE_BALANCE = {
+  durationMs: 50000,
+  lives: 3,
+  /** Piscando depois de bater (sem perder outra vida). */
+  invulnerableMs: 1300,
+  /** Velocidade do chão e das pedras (px/s), do começo ao fim. */
+  speed: { first: 560, last: 1080 },
+  /** Espera entre pedras (ms), do começo ao fim, com sorteio de ±`spawnJitter`. */
+  spawnMs: { first: 1700, last: 950 },
+  spawnJitter: 0.25,
+  /** Nunca duas pedras mais perto que isto (ms): dá tempo de cair e pular de novo. */
+  minGapMs: 900,
+  /** Primeira pedra só depois deste tempo. */
+  firstRockMs: 1600,
+  /** Pulo: velocidade inicial para cima e gravidade (px/s e px/s²). ~0,7 s no ar, ~210 px. */
+  jumpVelocity: 1180,
+  gravity: 3300,
+  /** Aperto um pouco antes de pousar ainda vale (ms). */
+  jumpBufferMs: 130,
+} as const;
+
+/**
  * Prólogo do Capítulo I (PrologueScene): o corredor do escritório, uma sala por imagem. A sala
  * é ampliada para cobrir a tela (escala `s`, ver prologueLogic.roomScale), e a Nixy e a
  * velocidade dela seguem a mesma escala, para ficarem do tamanho certo perto das portas.

@@ -224,6 +224,11 @@ export class SoundManager {
     MusicDirector.getInstance().setMusicState('CH2_CROSSING', 'SoundManager.playChapter2CrossingMusic', { fadeInMs });
   }
 
+  /** Corrida na caveira (entre os Capítulos 2 e 3): "Level Thirty Two". */
+  public playSkullRaceMusic(fadeInMs: number = 1200): void {
+    MusicDirector.getInstance().setMusicState('CH3_RACE', 'SoundManager.playSkullRaceMusic', { fadeInMs });
+  }
+
   /**
    * Toca a Parte 1 da música de Azazel (intro.mp3) em loop e volume adequado durante o diálogo
    */

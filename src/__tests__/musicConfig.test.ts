@@ -43,7 +43,8 @@ describe('Music Configuration (musicConfig.ts)', () => {
         'bgm-battle-ch3',
         'bgm-boss-shylph',
         'bgm-ch2-opening',
-        'bgm-ch2-crossing'
+        'bgm-ch2-crossing',
+        'bgm-ch3-race'
       ]);
     });
 

@@ -325,6 +325,30 @@ export const CROSSING_THEME = {
   glyph: 0xc8d99c,
 } as const;
 
+/** Corrida na caveira (SkullRaceScene): vidas, tempo e telas de abertura e queda. */
+export const SKULL_RACE_THEME = {
+  black: 0x000000,
+  text: '#e2cfb4',
+  textStroke: '#000000',
+  /** Tempo nos últimos segundos. */
+  timerUrgent: '#ffd166',
+  fallTitle: '#ff5a6e',
+  option: '#c8c8d8',
+  optionSelected: '#ffd166',
+  /** Ícones dos botões no verde das letras do título (como na travessia). */
+  glyph: 0xc8d99c,
+  heart: 0xff3355,
+  heartShine: 0xffb3c1,
+  heartEmpty: 0x3a2440,
+  heartEdge: 0x000000,
+  /** Clarão vermelho quando bate na pedra. */
+  hitFlash: 0xff3355,
+  hitFlashAlpha: 0.35,
+  /** Sombra no chão embaixo da caveira (diminui quando ela pula). */
+  shadow: 0x000000,
+  shadowAlpha: 0.35,
+} as const;
+
 /** Clarões dos cortes secos da cinemática de fim do Capítulo 2 (derrota do Azazel). */
 export const CHAPTER2_ENDING_FX = {
   /** Quadro de impacto nos cortes com batida. */

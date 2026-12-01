@@ -15,7 +15,8 @@ import {
   rockOffset,
   type MeterZone,
 } from '../systems/crossingLogic';
-import { isTouchDevice } from '../ui/SkipButton';
+import { isTouchDevice, SkipButton } from '../ui/SkipButton';
+import { isMinigameCleared, markMinigameCleared } from '../systems/minigameProgress';
 import { InputHint } from '../ui/InputHint';
 
 const ART_DIR = 'assets/sprites/crossing';
@@ -92,6 +93,8 @@ export class CrossingScene extends Phaser.Scene {
   private grip = 0;
   private hangMs = 0;
   private pendingPresses = 0;
+  /** Só depois de atravessar uma vez (minifase obrigatória na primeira). */
+  private skipButton?: SkipButton;
 
   constructor() {
     super('CrossingScene');
@@ -111,6 +114,7 @@ export class CrossingScene extends Phaser.Scene {
     this.grip = 0;
     this.hangMs = 0;
     this.pendingPresses = 0;
+    this.skipButton = undefined;
   }
 
   preload(): void {
@@ -144,6 +148,7 @@ export class CrossingScene extends Phaser.Scene {
     this.createHud();
     // Tela preta por cima de tudo (abertura, queda); some quando o jogo começa
     this.blackout = this.add.rectangle(width / 2, height / 2, width, height, T.black, 1).setScrollFactor(0).setDepth(150);
+    if (isMinigameCleared('crossing')) this.skipButton = new SkipButton(this, TXT.skip, () => this.skip(), 200);
     this.setupInput();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
 
@@ -159,7 +164,8 @@ export class CrossingScene extends Phaser.Scene {
       else if (nav.confirm) this.chooseOption();
       return;
     }
-    if (nav.confirm) this.press();
+    if (nav.cancel) this.skip();
+    else if (nav.confirm) this.press();
 
     if (this.phase === 'aim') {
       const pos = meterPosition(time - this.meterStart, meterPeriodMs(B, this.jumpIndex));
@@ -255,6 +261,7 @@ export class CrossingScene extends Phaser.Scene {
 
   private setupInput(): void {
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (this.skipButton?.containsPointer(pointer)) return;
       if (this.phase === 'over') {
         const hit = this.options.findIndex((o) => o.getBounds().contains(pointer.x, pointer.y));
         if (hit >= 0) {
@@ -272,7 +279,8 @@ export class CrossingScene extends Phaser.Scene {
         else if (['Space', 'Enter', 'KeyE'].includes(event.code)) this.chooseOption();
         return;
       }
-      if (['Space', 'Enter', 'KeyE', 'KeyW', 'ArrowUp'].includes(event.code) && !event.repeat) this.press();
+      if (event.code === 'Escape') this.skip();
+      else if (['Space', 'Enter', 'KeyE', 'KeyW', 'ArrowUp'].includes(event.code) && !event.repeat) this.press();
     });
   }
 
@@ -537,6 +545,8 @@ export class CrossingScene extends Phaser.Scene {
   /** Última pedra: um respiro olhando para cima e segue para a narração. */
   private arrive(): void {
     this.phase = 'done';
+    markMinigameCleared('crossing');
+    this.skipButton?.setVisible(false);
     this.hud.setVisible(false);
     SoundManager.getInstance().playStampImpact();
     this.cameras.main.stopFollow();
@@ -546,6 +556,18 @@ export class CrossingScene extends Phaser.Scene {
       this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
         this.scene.start('ChapterIntroScene', { chapter: this.chapter, part: 'narration' });
       });
+    });
+  }
+
+  /** Já atravessou antes: vai direto para a narração do capítulo. */
+  private skip(): void {
+    if (!this.skipButton || this.phase === 'done') return;
+    this.phase = 'done';
+    this.skipButton.setVisible(false);
+    SoundManager.getInstance().playMenuClick();
+    this.cameras.main.fadeOut(250, 0, 0, 0);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.scene.start('ChapterIntroScene', { chapter: this.chapter, part: 'narration' });
     });
   }
 

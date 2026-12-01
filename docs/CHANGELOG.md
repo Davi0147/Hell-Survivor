@@ -2,6 +2,21 @@
 
 Todas as mudanças relevantes, pacotes de refatoração, correções de bugs e novas funcionalidades deste projeto são documentadas neste arquivo.
 
+## [Não publicado] — Corrida da Morte (do Capítulo 2 para o 3)
+
+#### Resumo para o Jogador
+- **Nova minifase "Nixy em: Corrida da Morte":** entre o Capítulo 2 e o 3, a Nixy monta a cabeça arrancada do Azazel, que voa abrindo e fechando a boca, e corre para o Terceiro Círculo.
+- Pedras de cristal vêm pela frente: **toque, clique ou aperte para pular**. São **3 vidas**; perdeu todas, a Nixy voa da caveira e "NIXY SE FUDEU".
+- **Sobreviva 50 segundos.** O tempo corre no topo e, quanto mais passa, mais rápido e mais pedras.
+- Música própria ("Level Thirty Two").
+- **Minifases entre capítulos são obrigatórias só na primeira vez:** depois de vencer, aparece o **PULAR** (vale também para a Travessia das pedras do Capítulo 2).
+
+#### Técnico
+- `SkullRaceScene` + regras puras em `systems/skullRaceLogic.ts` (testadas); números em `SKULL_RACE_BALANCE`.
+- `storyChapterEntry()` (dialogues.ts) decide por onde cada capítulo começa (menu e fim de capítulo usam a mesma regra).
+- Vitórias das minifases em `STORAGE_KEYS.MINIGAMES_CLEARED` (`systems/minigameProgress.ts`).
+- Arte recortada por `scripts/cut-skull-race.py` (fonte em `art-source/novos/capitulo3-corrida/`).
+
 ## [Não publicado] — Interface padronizada em pixel art
 
 #### Resumo para o Jogador

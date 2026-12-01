@@ -30,6 +30,11 @@ export const STORAGE_KEYS = {
    * (sessionStorage): teto contra recarregar sem parar.
    */
   SCREEN_REFIT_RELOADS: 'hell_survivor_screen_refit_reloads',
+  /**
+   * Minifases entre capítulos já vencidas (localStorage, lista JSON de ids). Vencida uma vez,
+   * a minifase ganha o botão PULAR.
+   */
+  MINIGAMES_CLEARED: 'hell_survivor_minigames_cleared',
 
   /**
    * Retorna a chave de armazenamento para mapas customizados do capítulo.

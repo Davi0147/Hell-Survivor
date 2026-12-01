@@ -9,7 +9,7 @@ import { Chapter3Ending, type EndingStage, type StageTransition } from './ending
 import { DashUnlockNotice } from '../ui/DashUnlockNotice';
 import { getChapterInfo } from '../config/chapterCatalog';
 import { SkipButton } from '../ui/SkipButton';
-import { hasChapterIntro } from '../config/dialogues';
+import { storyChapterEntry } from '../config/dialogues';
 import { InputHint } from '../ui/InputHint';
 
 type Speaker = 'nixy' | 'rosalin' | 'azazel' | 'shylph' | 'narrator';
@@ -1775,8 +1775,8 @@ export class Chapter1EndScene extends Phaser.Scene {
             this.cameras.main.once('camerafadeoutcomplete', () => {
               this.scene.stop('Chapter1EndScene');
               this.scene.stop('UIScene');
-              if (hasChapterIntro(next.number)) this.scene.start('ChapterIntroScene', { chapter: next.number });
-              else this.scene.start('GameScene', { mode: 'story', chapter: next.number });
+              const entry = storyChapterEntry(next.number);
+              this.scene.start(entry.scene, entry.data);
             });
             return;
           }

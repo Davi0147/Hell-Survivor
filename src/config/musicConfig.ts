@@ -32,6 +32,7 @@ export type MusicState =
   | 'VICTORY_SCENE'
   | 'CH2_OPENING'
   | 'CH2_CROSSING'
+  | 'CH3_RACE'
   | 'SILENCE';
 
 export interface MusicTrackConfig {
@@ -62,7 +63,8 @@ export const ALL_BGM_KEYS: readonly string[] = [
   'bgm-battle-ch3',
   'bgm-boss-shylph',
   'bgm-ch2-opening',
-  'bgm-ch2-crossing'
+  'bgm-ch2-crossing',
+  'bgm-ch3-race'
 ] as const;
 
 /**
@@ -73,6 +75,9 @@ export const LAZY_BGM_FILES: Readonly<Record<string, string>> = {
   'bgm-ch2-opening': 'assets/audio/chapter2-intro.mp3',
   'bgm-ch2-crossing': 'assets/audio/chapter2-crossing.mp3',
 };
+
+/** Trilha da corrida na caveira: carregada só pela cena dela. */
+export const SKULL_RACE_BGM = { key: 'bgm-ch3-race', file: 'assets/audio/chapter3-race.mp3' } as const;
 
 /**
  * Durante um diálogo a música de fundo baixa para esta fração (pedido do dono em 2026-11-28),
@@ -221,6 +226,15 @@ export const MUSIC_CONFIGS: Readonly<Record<MusicState, MusicTrackConfig>> = {
     // "The Last Vigil" (travessia das pedras). Também -14,3 dB: 0,7 = mesma altura das hordas
     trackKey: 'bgm-ch2-crossing',
     defaultFadeInMs: 1500,
+    loop: true,
+    calculateVolume: (baseVolume: number) => baseVolume * 0.7,
+    calculateLegacySetVolume: (baseVolume: number) => baseVolume * 0.7
+  },
+  CH3_RACE: {
+    state: 'CH3_RACE',
+    // "Level Thirty Two" (corrida na caveira, entre os Capítulos 2 e 3). -14,3 dB, como a travessia
+    trackKey: 'bgm-ch3-race',
+    defaultFadeInMs: 1200,
     loop: true,
     calculateVolume: (baseVolume: number) => baseVolume * 0.7,
     calculateLegacySetVolume: (baseVolume: number) => baseVolume * 0.7

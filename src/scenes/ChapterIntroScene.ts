@@ -7,6 +7,7 @@ import { CHAPTER_INTROS, type ChapterIntroScript } from '../config/dialogues';
 import { CHAPTER_INTRO_THEME as T, INPUT_HINT_THEME } from '../config/theme';
 import { SkipButton } from '../ui/SkipButton';
 import { InputHint } from '../ui/InputHint';
+import { isMinigameCleared } from '../systems/minigameProgress';
 
 const PIXEL_FONT = "'Silkscreen', 'Press Start 2P', monospace";
 const BOX = { w: 920, h: 130, bottom: 24, slant: 12 } as const;
@@ -368,8 +369,9 @@ export class ChapterIntroScene extends Phaser.Scene {
 
   private skip(): void {
     if (this.phase === 'leaving') return;
-    // Pular a cena não pula a travessia das pedras (pedido do dono): vai direto para ela
-    if (this.script.crossing && !this.narrationOnly) {
+    // Pular a cena não pula a travessia das pedras na primeira vez (pedido do dono): vai direto
+    // para ela. Depois de atravessar uma vez, o PULAR vai direto para a partida.
+    if (this.script.crossing && !this.narrationOnly && !isMinigameCleared('crossing')) {
       this.typeTimer?.remove();
       this.typeTimer = undefined;
       this.goToCrossing();
